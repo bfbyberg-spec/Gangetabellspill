@@ -6,8 +6,7 @@ også uten internett etter første besøk.
 ## Spille
 
 - **PC:** Åpne adressen i Chrome eller Edge. Klikk på installer-ikonet i adressefeltet for å
-  få spillet som egen app med eget ikon. Under spill skriver du svaret og trykker Enter.
-  Esc avbryter spillet.
+  få spillet som egen app med eget ikon. Under spill skriver du bare svaret. Esc avbryter spillet.
 - **Android-nettbrett:** Åpne adressen i Chrome, gå til menyen (⋮) og velg
   «Legg til på startsiden» eller «Installer app». Under spill bruker du talltastaturet på
   skjermen. Tilbake-knappen avbryter spillet.
@@ -20,12 +19,12 @@ tannhjulet på startskjermen.
 - Velg hvilke gangetabeller som skal være med (0–10). Stykkene kommer i tilfeldig rekkefølge.
 - **Begge veier** (av som standard): Når den er av, er 5 × 6 og 6 × 5 samme stykke, og alle
   tabeller gir 66 stykker. Når den er på, kommer begge, og alle tabeller gir 121.
-- **Trykk Enter for å svare** (på som standard): Når den er av, sendes svaret med en gang det
-  har like mange siffer som fasiten. For 9 × 1 holder ett siffer. For 10 × 10 vurderes svaret
-  først etter tre siffer.
+- Svaret sendes med en gang det har like mange siffer som fasiten, uten Enter eller OK.
+  For 9 × 1 holder ett siffer. For 10 × 10 vurderes svaret først etter tre siffer.
+- En strek langs bunnen av skjermen viser hvor langt man har kommet.
 - Klokken går fra første stykke til siste riktige svar. Feil svar gir ingen tidsstraff. Man
   prøver igjen til svaret er riktig, og antall feil vises til slutt.
-- Hver kombinasjon av tabeller, «begge veier» og «Enter» har egne lister: **topp 10** for alle og **topp 5** per spiller.
+- Hver kombinasjon av tabeller og «begge veier» har egne lister: **topp 10** for alle og **topp 5** per spiller.
   Samme spiller kan stå flere ganger. Ved lik tid vinner den med færrest feil.
 
 ## Data

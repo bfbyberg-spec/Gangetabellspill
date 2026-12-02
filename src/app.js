@@ -18,7 +18,6 @@
     valgtSpillerId: data.sist.spillerId,
     tabeller: data.sist.tabeller.slice(),
     beggeVeier: data.sist.beggeVeier,
-    medEnter: data.sist.medEnter,
     spill: null,
     resultatVistTid: 0,
     dialogAapen: false,
@@ -253,8 +252,6 @@
       }, [String(t)]));
     });
     $('bryter-begge').setAttribute('aria-checked', state.beggeVeier ? 'true' : 'false');
-    $('bryter-enter').setAttribute('aria-checked', state.medEnter ? 'true' : 'false');
-    $('enter-forklaring').textContent = state.medEnter ? '' : '– svaret sendes når det har nok siffer';
 
     var antall = GT.problemCount(state.tabeller, valg());
     $('antall-stykker').textContent = antall + ' stykker';
@@ -273,16 +270,16 @@
   }
 
   function lagreSist() {
-    data.sist = { spillerId: state.valgtSpillerId, tabeller: state.tabeller.slice(), beggeVeier: state.beggeVeier, medEnter: state.medEnter };
+    data.sist = { spillerId: state.valgtSpillerId, tabeller: state.tabeller.slice(), beggeVeier: state.beggeVeier, medEnter: false };
     lagre();
   }
 
+  /* Svar sendes alltid automatisk når det har nok siffer (ingen Enter). */
   function valg() {
-    return { beggeVeier: state.beggeVeier, medEnter: state.medEnter };
+    return { beggeVeier: state.beggeVeier, medEnter: false };
   }
 
   $('bryter-begge').addEventListener('click', function () { state.beggeVeier = !state.beggeVeier; tegnStart(); lagreSist(); });
-  $('bryter-enter').addEventListener('click', function () { state.medEnter = !state.medEnter; tegnStart(); lagreSist(); });
 
   function tegnListe(ol, rader, opts) {
     tom(ol);
@@ -359,6 +356,7 @@
   function brukTastatur(paa) {
     state.tastatur = paa;
     $('talltastatur').hidden = !paa;
+    $('spill-midt').classList.toggle('med-tastatur', paa);
   }
 
   function startSpill() {
@@ -381,7 +379,6 @@
     };
     settSpillerFarge(p.farge);
     brukTastatur(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-    document.querySelector('#talltastatur .tast-ok').style.visibility = opts.medEnter ? '' : 'hidden';
     visSkjerm('spill');
     try { history.pushState({ spill: true }, ''); } catch (e) { /* ignorer */ }
     var rot = document.documentElement;
@@ -411,14 +408,13 @@
     stykke.appendChild(el('span', { text: String(st.a) }));
     stykke.appendChild(el('span', { class: 'gange', 'aria-hidden': 'true', text: '×' }));
     stykke.appendChild(el('span', { text: String(st.b) }));
+    $('fremdrift-strek').style.width = (s.indeks / s.stykker.length * 100) + '%';
     s.svar = '';
     tegnSvar();
   }
 
   function hintTekst() {
-    var medEnter = state.spill ? state.spill.opts.medEnter : state.medEnter;
-    if (state.tastatur) return medEnter ? 'Trykk på tallene og OK' : 'Trykk på tallene';
-    return medEnter ? 'Skriv svaret og trykk Enter' : 'Skriv svaret';
+    return state.tastatur ? 'Trykk på tallene' : 'Skriv svaret';
   }
 
   function tegnSvar() {
@@ -504,6 +500,7 @@
     s.ferdig = true;
     cancelAnimationFrame(s.raf);
     $('klokke').textContent = GT.formatClock(tidMs);
+    $('fremdrift-strek').style.width = '100%';
     var r = GT.addResult(data, s.spillerId, s.tabeller, s.opts, tidMs, s.feil);
     lagre();
     state.spill = null;
@@ -691,7 +688,7 @@
 
     var dataBoks = el('div', { class: 'innst-seksjon' }, [
       el('h3', { text: 'Highscore og sikkerhetskopi' }),
-      el('p', { class: 'liten-tekst', text: 'Highscore lagres bare på denne enheten. Ta gjerne en sikkerhetskopi innimellom. Hver kombinasjon av tabeller, «begge veier» og «Enter» har egne lister.' }),
+      el('p', { class: 'liten-tekst', text: 'Highscore lagres bare på denne enheten. Ta gjerne en sikkerhetskopi innimellom. Hver kombinasjon av tabeller og «begge veier» har egne lister.' }),
       el('div', { class: 'innst-rad' }, [
         el('button', { type: 'button', class: 'knapp-kant', text: 'Eksporter', onclick: eksporter }),
         el('button', { type: 'button', class: 'knapp-kant', text: 'Importer', onclick: function () { filInput.click(); } }),

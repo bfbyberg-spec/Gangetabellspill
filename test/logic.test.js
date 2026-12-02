@@ -106,8 +106,8 @@ test('modus og listenøkler', () => {
   assert.deepEqual(GT.parseListKey('6,7,8#b1e0'), { tabeller: [6, 7, 8], opts: { beggeVeier: true, medEnter: false } });
   assert.equal(GT.parseListKey('6,7,8#v0'), null);
   assert.equal(GT.parseListKey('#b0e1'), null);
-  assert.equal(GT.modeLabel({}), 'Én vei · med Enter');
-  assert.equal(GT.modeLabel({ beggeVeier: true, medEnter: false }), 'Begge veier · uten Enter');
+  assert.equal(GT.modeLabel({}), 'Én vei');
+  assert.equal(GT.modeLabel({ beggeVeier: true, medEnter: false }), 'Begge veier');
 });
 
 test('svarsjekk', () => {

@@ -72,7 +72,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 .etikett-felt { font-size: 18px; font-weight: 600; color: var(--dempet); }
 
 .tekstfelt {
-  width: 100%; height: 64px; padding: 0 20px;
+  width: 100%; height: clamp(52px, 7.5vh, 64px); padding: 0 20px;
   background: var(--kort); border: 3px solid var(--kant); outline: none;
   font-size: 26px;
 }
@@ -85,16 +85,17 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 
 /* Knapper */
 .knapp-start {
+  --skygge: color-mix(in srgb, var(--spiller) 50%, #000);
   display: flex; align-items: center; justify-content: center; gap: 20px;
-  width: 100%; min-height: 112px; padding: 0 24px;
-  border: none; background: var(--aksent); color: var(--mork);
-  font-family: var(--pixel); font-size: clamp(24px, 2.6vw, 36px);
-  box-shadow: 8px 8px 0 var(--aksent-skygge);
+  width: 100%; min-height: clamp(72px, 11vh, 104px); padding: 0 24px;
+  border: none; background: var(--spiller); color: var(--mork);
+  font-family: var(--pixel); font-size: clamp(22px, min(2.6vw, 4.4vh), 36px);
+  box-shadow: 8px 8px 0 var(--skygge);
   transition: transform 0.06s, box-shadow 0.06s;
 }
 .knapp-start .pixel { font-size: inherit; }
-.knapp-start:active:not(:disabled) { transform: translate(4px, 4px); box-shadow: 4px 4px 0 var(--aksent-skygge); }
-.knapp-start-liten { width: auto; min-height: 72px; padding: 0 32px; font-size: 20px; box-shadow: 6px 6px 0 var(--aksent-skygge); }
+.knapp-start:active:not(:disabled) { transform: translate(4px, 4px); box-shadow: 4px 4px 0 var(--skygge); }
+.knapp-start-liten { width: auto; min-height: 72px; padding: 0 32px; font-size: 20px; box-shadow: 6px 6px 0 var(--skygge); }
 
 .knapp-kant {
   min-height: 56px; padding: 0 24px;
@@ -130,33 +131,34 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 .fargevelger button[aria-checked="true"] { border-color: var(--tekst); }
 
 /* Startskjerm */
-.skjerm-start { padding: clamp(20px, 4vw, 56px); display: flex; flex-direction: column; gap: clamp(24px, 4vh, 44px); }
+.skjerm-start { padding: clamp(16px, 3.5vh, 44px) clamp(16px, 4vw, 56px); display: flex; flex-direction: column; gap: clamp(14px, 3vh, 36px); }
 .start-topp { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
 .start-topp .tittel { flex: none; }
 .undertittel { margin: 0; font-size: 20px; flex: 1 1 200px; }
+.start-topp .ikonknapp { margin-left: auto; }
 .start-innhold { display: flex; gap: clamp(28px, 4vw, 56px); align-items: flex-start; flex-wrap: wrap; }
-.start-valg { flex: 1 1 420px; max-width: 580px; display: flex; flex-direction: column; gap: 36px; }
-.felt { display: flex; flex-direction: column; gap: 12px; }
+.start-valg { flex: 1 1 380px; max-width: 580px; display: flex; flex-direction: column; gap: clamp(14px, 3vh, 32px); }
+.felt { display: flex; flex-direction: column; gap: clamp(8px, 1.4vh, 12px); }
 .felt-topp { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 
 .spillerknapper { display: flex; flex-wrap: wrap; gap: 10px; }
 .spillerknapp {
-  min-height: 48px; padding: 0 18px; background: transparent;
-  border: 2px solid currentColor; font-family: var(--mono); font-weight: 700; font-size: 18px;
+  min-height: clamp(44px, 6vh, 48px); padding: 0 clamp(10px, 1.2vw, 18px); background: transparent;
+  border: 2px solid currentColor; font-family: var(--mono); font-weight: 700; font-size: clamp(15px, 1.6vw, 18px);
 }
 .spillerknapp[aria-pressed="true"] { background: color-mix(in srgb, currentColor 22%, transparent); }
 
 .tabellknapper { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
 .tabellknapp {
-  min-height: 56px; border: 2px solid var(--kant); background: transparent; color: var(--dempet);
+  min-height: clamp(44px, 6.5vh, 56px); border: 2px solid var(--kant); background: transparent; color: var(--dempet);
   font-family: var(--mono); font-weight: 700; font-size: 22px;
 }
 .tabellknapp.alle { font-family: var(--sans); font-size: 18px; }
-.tabellknapp[aria-pressed="true"] { background: var(--aksent); border-color: var(--aksent); color: var(--mork); }
+.tabellknapp[aria-pressed="true"] { background: var(--spiller); border-color: var(--spiller); color: var(--mork); }
 
 .brytere { gap: 6px; }
 .bryter {
-  display: flex; align-items: center; gap: 16px; min-height: 52px; padding: 4px 0;
+  display: flex; align-items: center; gap: 16px; min-height: 48px; padding: 4px 0;
   background: none; border: none; text-align: left; font-size: 18px; color: var(--tekst);
 }
 .bryter-spor {
@@ -167,30 +169,30 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
   position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; background: var(--dempet);
   transition: left 0.12s;
 }
-.bryter[aria-checked="true"] .bryter-spor { background: var(--aksent); border-color: var(--aksent); }
+.bryter[aria-checked="true"] .bryter-spor { background: var(--spiller); border-color: var(--spiller); }
 .bryter[aria-checked="true"] .bryter-knott { left: 32px; background: var(--mork); }
 .bryter-tekst .dempet { font-size: 16px; }
 
-.highscore { flex: 1 1 560px; min-width: 0; padding: clamp(20px, 2.5vw, 32px); display: flex; flex-direction: column; gap: 22px; }
+.highscore { flex: 1 1 440px; min-width: 0; padding: clamp(16px, 2.5vw, 32px); display: flex; flex-direction: column; gap: clamp(12px, 2.4vh, 22px); }
 .hs-topp {
   display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap;
   padding-bottom: 14px; border-bottom: 2px solid var(--kant);
 }
 .hs-etikett { font-size: 15px; letter-spacing: 0.1em; text-transform: uppercase; }
 .hs-tabeller { font-size: 19px; }
-.hs-lister { display: flex; gap: 36px; flex-wrap: wrap; }
-.hs-liste { flex: 1 1 240px; min-width: 0; }
-.hs-liste:first-child { flex-grow: 1.2; }
-.liste-tittel { margin: 0 0 12px; font-size: 17px; line-height: 1.5; color: var(--aksent); }
-.liste-navn { font-size: 19px; }
+.hs-lister { display: flex; gap: clamp(16px, 3vw, 36px); flex-wrap: wrap; }
+.hs-liste { flex: 2 1 140px; min-width: 0; }
+.hs-liste:first-child { flex: 3 1 220px; }
+.liste-tittel { margin: 0 0 12px; font-size: 16px; line-height: 1.5; color: var(--aksent); display: flex; align-items: baseline; gap: 10px; white-space: nowrap; min-width: 0; }
+.liste-navn { font-size: 18px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 .liste { list-style: none; margin: 0; padding: 0; }
 .liste li {
-  display: flex; align-items: center; gap: 12px; min-height: 34px; padding: 0 10px;
+  display: flex; align-items: center; gap: 12px; min-height: clamp(28px, 3.9vh, 34px); padding: 0 10px;
   font-family: var(--mono); font-weight: 700; font-size: 18px;
 }
 .liste li:nth-child(odd) { background: var(--felt); }
-.liste .plass { width: 34px; flex: none; font-weight: 400; font-size: 16px; color: var(--dempet); }
+.liste .plass { width: 30px; flex: none; font-weight: 400; font-size: 16px; color: var(--dempet); }
 .liste .navn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .liste .tid { flex: none; color: var(--tekst); }
 .liste li.tom { background: none; color: var(--dempet); font-family: var(--sans); font-weight: 400; padding: 4px 0; }
@@ -200,14 +202,24 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 
 /* Spill */
 .skjerm-spill {
-  height: 100vh; height: 100dvh; padding: clamp(16px, 4vh, 48px) clamp(16px, 4vw, 56px);
+  position: relative;
+  height: 100vh; height: 100dvh; padding: clamp(16px, 4vh, 48px) clamp(16px, 4vw, 56px) clamp(24px, 5vh, 56px);
   display: flex; flex-direction: column; align-items: center; overflow: hidden;
   user-select: none; -webkit-user-select: none;
 }
 .klokke { font-size: clamp(40px, 8vh, 76px); line-height: 1.1; color: var(--tekst); font-variant-numeric: tabular-nums; }
-.spill-midt { flex: 1; width: 100%; display: flex; align-items: center; justify-content: center; gap: clamp(24px, 5vw, 72px); min-height: 0; }
+/* Rutenett: tastaturet har fast plass uansett hvor bredt stykket er. */
+.spill-midt {
+  flex: 1; width: 100%; min-height: 0;
+  display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; justify-items: center;
+  --stykke-str: min(24vh, 15vw, 230px);
+}
+.spill-midt.med-tastatur {
+  grid-template-columns: minmax(0, 1fr) auto; column-gap: clamp(24px, 4vw, 64px);
+  --stykke-str: min(22vh, 11vw, 200px);
+}
 .spill-oppgave { display: flex; flex-direction: column; align-items: center; gap: clamp(16px, 4vh, 44px); min-width: 0; }
-.stykke { display: flex; align-items: center; gap: 0.12em; font-size: clamp(80px, 24vh, 230px); line-height: 1; color: var(--spiller); white-space: nowrap; }
+.stykke { display: flex; align-items: center; gap: 0.12em; font-size: var(--stykke-str); line-height: 1; color: var(--spiller); white-space: nowrap; }
 .stykke .gange { font-size: 0.7em; }
 .svarfelt {
   width: clamp(220px, 26vw, 360px); height: clamp(96px, 15vh, 140px);
@@ -221,7 +233,8 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 .spill-melding { margin: 0; min-height: 1.4em; font-size: clamp(20px, 3vh, 30px); font-weight: 700; color: var(--feil-tekst); }
 .spill-melding.hint { color: var(--dempet); font-weight: 400; }
 
-.talltastatur { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 1.5vh, 14px); width: clamp(260px, 30vw, 380px); flex: none; }
+.talltastatur { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 1.5vh, 14px); width: clamp(260px, 30vw, 380px); }
+.talltastatur .tast-null { grid-column: span 2; }
 .talltastatur button {
   height: clamp(64px, 11vh, 96px); background: var(--kort); border: 3px solid var(--kant);
   font-family: var(--mono); font-weight: 700; font-size: clamp(28px, 5vh, 42px); color: var(--tekst);
@@ -229,29 +242,40 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 }
 .talltastatur button:active { background: var(--felt); transform: translate(2px, 2px); }
 .talltastatur .tast-slett { background: transparent; color: var(--dempet); }
-.talltastatur .tast-ok { background: var(--spiller); border-color: var(--spiller); color: var(--mork); }
+@media (orientation: portrait) {
+  .spill-midt.med-tastatur {
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; row-gap: clamp(16px, 3vh, 40px);
+    --stykke-str: min(15vh, 19vw, 200px);
+  }
+  .spill-midt.med-tastatur .talltastatur { width: min(92vw, 460px); }
+  .spill-midt.med-tastatur .talltastatur button { height: clamp(64px, 8vh, 96px); }
+}
+
+/* Fremdrift: en strek langs bunnen av skjermen */
+.fremdrift { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; }
+.fremdrift-strek { height: 100%; width: 0; background: var(--spiller); transition: width 0.25s ease-out; }
 
 @keyframes markor { 50% { opacity: 0; } }
 @keyframes rist { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
 
 /* Resultat */
 .skjerm-resultat {
-  padding: clamp(20px, 4vw, 56px); display: flex; gap: clamp(28px, 4.5vw, 64px);
+  padding: clamp(16px, 4vh, 56px) clamp(16px, 4vw, 56px); display: flex; gap: clamp(20px, 4.5vw, 64px);
   align-items: center; flex-wrap: wrap;
 }
-.res-venstre { flex: 1 1 460px; max-width: 640px; display: flex; flex-direction: column; gap: 26px; }
+.res-venstre { flex: 1 1 380px; max-width: 640px; display: flex; flex-direction: column; gap: clamp(12px, 2.8vh, 26px); }
 .res-ferdig { font-size: clamp(26px, 3vw, 38px); line-height: 1.3; color: var(--aksent); }
 .res-navn { font-size: 30px; color: var(--spiller); margin-top: -14px; }
 .etikett-stor { font-size: 16px; letter-spacing: 0.12em; text-transform: uppercase; }
-.res-tid { font-size: clamp(90px, 11vw, 160px); line-height: 1; color: var(--spiller); font-variant-numeric: tabular-nums; }
-.res-info { margin-top: 12px; font-size: 22px; }
+.res-tid { font-size: clamp(64px, min(11vw, 15vh), 160px); line-height: 1; color: var(--spiller); font-variant-numeric: tabular-nums; }
+.res-info { margin-top: clamp(4px, 1.4vh, 12px); font-size: clamp(18px, 3vh, 22px); }
 .merker { display: flex; flex-direction: column; gap: 12px; }
-.merke { display: flex; align-items: center; gap: 16px; padding: 16px 20px; font-size: 22px; font-weight: 700; }
+.merke { display: flex; align-items: center; gap: 16px; padding: clamp(8px, 1.8vh, 16px) 20px; font-size: clamp(18px, 3vh, 22px); font-weight: 700; }
 .merke.pa { color: var(--mork); }
 .merke.pa .pixel { font-size: 17px; }
 .merke.av { border: 2px solid var(--kant); color: var(--dempet); font-weight: 400; }
 .res-knapper { display: flex; gap: 16px; flex-wrap: wrap; }
-.res-hoyre { flex: 1 1 440px; min-width: 0; padding: clamp(20px, 2.5vw, 28px); display: flex; flex-direction: column; gap: 22px; }
+.res-hoyre { flex: 1.3 1 440px; min-width: 0; padding: clamp(16px, 2.5vw, 28px); display: flex; flex-direction: column; gap: clamp(12px, 2.4vh, 22px); }
 
 .blink { animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
@@ -272,7 +296,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 .dialog-innhold { display: flex; flex-direction: column; gap: 16px; }
 .dialog-innhold p { margin: 0; }
 .dialog-knapper { display: flex; gap: 12px; justify-content: flex-end; flex-wrap: wrap; }
-.dialog-knapper .knapp-start { width: auto; min-height: 56px; font-size: 16px; box-shadow: 5px 5px 0 var(--aksent-skygge); }
+.dialog-knapper .knapp-start { width: auto; min-height: 56px; font-size: 16px; box-shadow: 5px 5px 0 var(--skygge); }
 
 .innst-seksjon { display: flex; flex-direction: column; gap: 12px; padding-top: 16px; border-top: 2px solid var(--kant); }
 .innst-seksjon:first-child { padding-top: 0; border-top: none; }
@@ -285,8 +309,28 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 
 @media (max-width: 720px) {
   body { font-size: 17px; }
-  .spill-midt { flex-direction: column; gap: 20px; }
-  .tabellknapper { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .undertittel { display: none; }
+}
+/* Stående på mindre nettbrett: tettere, så alt får plass uten rulling */
+@media (orientation: portrait) and (max-height: 1100px) {
+  .skjerm-start { padding: 24px; gap: 16px; }
+  .start-valg { gap: 16px; }
+  .felt { gap: 8px; }
+  .tekstfelt { height: 52px; font-size: 22px; }
+  .spillerknapp { min-height: 44px; }
+  .tabellknapp { min-height: 44px; font-size: 20px; }
+  .bryter { min-height: 44px; }
+  .knapp-start { min-height: 72px; }
+  .highscore { padding: 16px; gap: 12px; }
+  .hs-topp { padding-bottom: 10px; }
+  .liste-tittel { margin-bottom: 8px; font-size: 15px; }
+  .liste li { min-height: 26px; font-size: 16px; }
+  .skjerm-resultat { gap: 16px; padding: 24px; align-content: flex-start; }
+  .res-venstre { gap: 10px; }
+  .res-ferdig { font-size: 22px; }
+  .res-navn { font-size: 24px; margin-top: -4px; }
+  .res-knapper .knapp-start-liten, .res-knapper .knapp-kant { min-height: 56px; }
+  .res-hoyre { padding: 16px; gap: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .blink, .svarfelt.feil, .svarfelt::after { animation: none; }
@@ -338,10 +382,6 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
           <span class="bryter-spor" aria-hidden="true"><span class="bryter-knott"></span></span>
           <span class="bryter-tekst">Begge veier <span class="dempet">– både 5 × 6 og 6 × 5</span></span>
         </button>
-        <button id="bryter-enter" type="button" class="bryter" role="switch" aria-checked="true">
-          <span class="bryter-spor" aria-hidden="true"><span class="bryter-knott"></span></span>
-          <span class="bryter-tekst">Trykk Enter for å svare <span id="enter-forklaring" class="dempet"></span></span>
-        </button>
       </div>
       <p id="start-feil" class="feiltekst" aria-live="polite"></p>
       <button id="knapp-start" type="button" class="knapp-start">
@@ -368,7 +408,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 <!-- Spill -->
 <section id="skjerm-spill" class="skjerm skjerm-spill" hidden>
   <div id="klokke" class="klokke mono" role="timer" aria-label="Tid">00:00.0</div>
-  <div class="spill-midt">
+  <div id="spill-midt" class="spill-midt">
     <div class="spill-oppgave">
       <div id="stykke" class="stykke mono"></div>
       <div id="svar" class="svarfelt mono" role="textbox" aria-label="Ditt svar" aria-live="polite"></div>
@@ -384,13 +424,13 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
       <button type="button" data-tast="7">7</button>
       <button type="button" data-tast="8">8</button>
       <button type="button" data-tast="9">9</button>
+      <button type="button" data-tast="0" class="tast-null">0</button>
       <button type="button" data-tast="slett" class="tast-slett" aria-label="Slett">
         <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 5H8l-6 7 6 7h13z"></path><path d="M17 9l-6 6M11 9l6 6"></path></svg>
       </button>
-      <button type="button" data-tast="0">0</button>
-      <button type="button" data-tast="ok" class="tast-ok">OK</button>
     </div>
   </div>
+  <div class="fremdrift" aria-hidden="true"><div id="fremdrift-strek" class="fremdrift-strek"></div></div>
 </section>
 
 <!-- Resultat -->
@@ -411,13 +451,15 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
   </div>
   <div class="kort res-hoyre">
     <div class="hs-topp"><span class="dempet hs-etikett">Highscore for</span><span id="res-tabeller" class="mono aksent hs-tabeller"></span></div>
-    <div>
-      <h2 class="pixel liste-tittel">TOPP 10</h2>
-      <ol id="res-topp10" class="liste"></ol>
-    </div>
-    <div>
-      <h2 class="pixel liste-tittel">TOPP 5 <span id="res-navn-liste" class="mono liste-navn"></span></h2>
-      <ol id="res-topp5" class="liste"></ol>
+    <div class="hs-lister">
+      <div class="hs-liste">
+        <h2 class="pixel liste-tittel">TOPP 10</h2>
+        <ol id="res-topp10" class="liste"></ol>
+      </div>
+      <div class="hs-liste">
+        <h2 class="pixel liste-tittel">TOPP 5 <span id="res-navn-liste" class="mono liste-navn"></span></h2>
+        <ol id="res-topp5" class="liste"></ol>
+      </div>
     </div>
   </div>
 </section>
@@ -514,8 +556,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
   }
 
   function modeLabel(opts) {
-    var o = normalizeOptions(opts);
-    return (o.beggeVeier ? 'Begge veier' : 'Én vei') + ' · ' + (o.medEnter ? 'med Enter' : 'uten Enter');
+    return normalizeOptions(opts).beggeVeier ? 'Begge veier' : 'Én vei';
   }
 
   /* k tabeller: én vei = 11k − k(k−1)/2 stykker, begge veier = 22k − k² */
@@ -849,7 +890,6 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
     valgtSpillerId: data.sist.spillerId,
     tabeller: data.sist.tabeller.slice(),
     beggeVeier: data.sist.beggeVeier,
-    medEnter: data.sist.medEnter,
     spill: null,
     resultatVistTid: 0,
     dialogAapen: false,
@@ -1084,8 +1124,6 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
       }, [String(t)]));
     });
     $('bryter-begge').setAttribute('aria-checked', state.beggeVeier ? 'true' : 'false');
-    $('bryter-enter').setAttribute('aria-checked', state.medEnter ? 'true' : 'false');
-    $('enter-forklaring').textContent = state.medEnter ? '' : '– svaret sendes når det har nok siffer';
 
     var antall = GT.problemCount(state.tabeller, valg());
     $('antall-stykker').textContent = antall + ' stykker';
@@ -1104,16 +1142,16 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
   }
 
   function lagreSist() {
-    data.sist = { spillerId: state.valgtSpillerId, tabeller: state.tabeller.slice(), beggeVeier: state.beggeVeier, medEnter: state.medEnter };
+    data.sist = { spillerId: state.valgtSpillerId, tabeller: state.tabeller.slice(), beggeVeier: state.beggeVeier, medEnter: false };
     lagre();
   }
 
+  /* Svar sendes alltid automatisk når det har nok siffer (ingen Enter). */
   function valg() {
-    return { beggeVeier: state.beggeVeier, medEnter: state.medEnter };
+    return { beggeVeier: state.beggeVeier, medEnter: false };
   }
 
   $('bryter-begge').addEventListener('click', function () { state.beggeVeier = !state.beggeVeier; tegnStart(); lagreSist(); });
-  $('bryter-enter').addEventListener('click', function () { state.medEnter = !state.medEnter; tegnStart(); lagreSist(); });
 
   function tegnListe(ol, rader, opts) {
     tom(ol);
@@ -1190,6 +1228,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
   function brukTastatur(paa) {
     state.tastatur = paa;
     $('talltastatur').hidden = !paa;
+    $('spill-midt').classList.toggle('med-tastatur', paa);
   }
 
   function startSpill() {
@@ -1212,7 +1251,6 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
     };
     settSpillerFarge(p.farge);
     brukTastatur(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-    document.querySelector('#talltastatur .tast-ok').style.visibility = opts.medEnter ? '' : 'hidden';
     visSkjerm('spill');
     try { history.pushState({ spill: true }, ''); } catch (e) { /* ignorer */ }
     var rot = document.documentElement;
@@ -1242,14 +1280,13 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
     stykke.appendChild(el('span', { text: String(st.a) }));
     stykke.appendChild(el('span', { class: 'gange', 'aria-hidden': 'true', text: '×' }));
     stykke.appendChild(el('span', { text: String(st.b) }));
+    $('fremdrift-strek').style.width = (s.indeks / s.stykker.length * 100) + '%';
     s.svar = '';
     tegnSvar();
   }
 
   function hintTekst() {
-    var medEnter = state.spill ? state.spill.opts.medEnter : state.medEnter;
-    if (state.tastatur) return medEnter ? 'Trykk på tallene og OK' : 'Trykk på tallene';
-    return medEnter ? 'Skriv svaret og trykk Enter' : 'Skriv svaret';
+    return state.tastatur ? 'Trykk på tallene' : 'Skriv svaret';
   }
 
   function tegnSvar() {
@@ -1335,6 +1372,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
     s.ferdig = true;
     cancelAnimationFrame(s.raf);
     $('klokke').textContent = GT.formatClock(tidMs);
+    $('fremdrift-strek').style.width = '100%';
     var r = GT.addResult(data, s.spillerId, s.tabeller, s.opts, tidMs, s.feil);
     lagre();
     state.spill = null;
@@ -1522,7 +1560,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 
     var dataBoks = el('div', { class: 'innst-seksjon' }, [
       el('h3', { text: 'Highscore og sikkerhetskopi' }),
-      el('p', { class: 'liten-tekst', text: 'Highscore lagres bare på denne enheten. Ta gjerne en sikkerhetskopi innimellom. Hver kombinasjon av tabeller, «begge veier» og «Enter» har egne lister.' }),
+      el('p', { class: 'liten-tekst', text: 'Highscore lagres bare på denne enheten. Ta gjerne en sikkerhetskopi innimellom. Hver kombinasjon av tabeller og «begge veier» har egne lister.' }),
       el('div', { class: 'innst-rad' }, [
         el('button', { type: 'button', class: 'knapp-kant', text: 'Eksporter', onclick: eksporter }),
         el('button', { type: 'button', class: 'knapp-kant', text: 'Importer', onclick: function () { filInput.click(); } }),

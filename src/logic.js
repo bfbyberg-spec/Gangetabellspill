@@ -81,8 +81,7 @@
   }
 
   function modeLabel(opts) {
-    var o = normalizeOptions(opts);
-    return (o.beggeVeier ? 'Begge veier' : 'Én vei') + ' · ' + (o.medEnter ? 'med Enter' : 'uten Enter');
+    return normalizeOptions(opts).beggeVeier ? 'Begge veier' : 'Én vei';
   }
 
   /* k tabeller: én vei = 11k − k(k−1)/2 stykker, begge veier = 22k − k² */

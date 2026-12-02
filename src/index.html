@@ -57,10 +57,6 @@
           <span class="bryter-spor" aria-hidden="true"><span class="bryter-knott"></span></span>
           <span class="bryter-tekst">Begge veier <span class="dempet">– både 5 × 6 og 6 × 5</span></span>
         </button>
-        <button id="bryter-enter" type="button" class="bryter" role="switch" aria-checked="true">
-          <span class="bryter-spor" aria-hidden="true"><span class="bryter-knott"></span></span>
-          <span class="bryter-tekst">Trykk Enter for å svare <span id="enter-forklaring" class="dempet"></span></span>
-        </button>
       </div>
       <p id="start-feil" class="feiltekst" aria-live="polite"></p>
       <button id="knapp-start" type="button" class="knapp-start">
@@ -87,7 +83,7 @@
 <!-- Spill -->
 <section id="skjerm-spill" class="skjerm skjerm-spill" hidden>
   <div id="klokke" class="klokke mono" role="timer" aria-label="Tid">00:00.0</div>
-  <div class="spill-midt">
+  <div id="spill-midt" class="spill-midt">
     <div class="spill-oppgave">
       <div id="stykke" class="stykke mono"></div>
       <div id="svar" class="svarfelt mono" role="textbox" aria-label="Ditt svar" aria-live="polite"></div>
@@ -103,13 +99,13 @@
       <button type="button" data-tast="7">7</button>
       <button type="button" data-tast="8">8</button>
       <button type="button" data-tast="9">9</button>
+      <button type="button" data-tast="0" class="tast-null">0</button>
       <button type="button" data-tast="slett" class="tast-slett" aria-label="Slett">
         <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 5H8l-6 7 6 7h13z"></path><path d="M17 9l-6 6M11 9l6 6"></path></svg>
       </button>
-      <button type="button" data-tast="0">0</button>
-      <button type="button" data-tast="ok" class="tast-ok">OK</button>
     </div>
   </div>
+  <div class="fremdrift" aria-hidden="true"><div id="fremdrift-strek" class="fremdrift-strek"></div></div>
 </section>
 
 <!-- Resultat -->
@@ -130,13 +126,15 @@
   </div>
   <div class="kort res-hoyre">
     <div class="hs-topp"><span class="dempet hs-etikett">Highscore for</span><span id="res-tabeller" class="mono aksent hs-tabeller"></span></div>
-    <div>
-      <h2 class="pixel liste-tittel">TOPP 10</h2>
-      <ol id="res-topp10" class="liste"></ol>
-    </div>
-    <div>
-      <h2 class="pixel liste-tittel">TOPP 5 <span id="res-navn-liste" class="mono liste-navn"></span></h2>
-      <ol id="res-topp5" class="liste"></ol>
+    <div class="hs-lister">
+      <div class="hs-liste">
+        <h2 class="pixel liste-tittel">TOPP 10</h2>
+        <ol id="res-topp10" class="liste"></ol>
+      </div>
+      <div class="hs-liste">
+        <h2 class="pixel liste-tittel">TOPP 5 <span id="res-navn-liste" class="mono liste-navn"></span></h2>
+        <ol id="res-topp5" class="liste"></ol>
+      </div>
     </div>
   </div>
 </section>

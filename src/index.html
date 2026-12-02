@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0C0E20">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="Gangetabell-spill med tidtaking og highscore">
+<title>Gangetabellen</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<!--STYLE-->
+</head>
+<body>
+<div id="lagring-varsel" class="varsel" role="status" hidden>Resultater kan ikke lagres på denne enheten. Spillet virker, men highscore forsvinner når siden lukkes.</div>
+
+<!-- Første gang: legg inn spillere -->
+<section id="skjerm-oppsett" class="skjerm skjerm-oppsett" hidden>
+  <div class="oppsett">
+    <h1 class="pixel tittel">GANGETABELLEN</h1>
+    <p class="dempet ingress">Legg inn de som skal spille, og velg en farge til hver. Du kan endre dette senere under innstillinger.</p>
+    <ul id="oppsett-liste" class="oppsett-liste"></ul>
+    <form id="oppsett-skjema" class="kort ny-spiller" autocomplete="off">
+      <label for="oppsett-navn" class="etikett-felt">Navn</label>
+      <input id="oppsett-navn" class="tekstfelt" maxlength="20" spellcheck="false">
+      <div id="oppsett-farger" class="fargevelger" role="radiogroup" aria-label="Farge"></div>
+      <p id="oppsett-feil" class="feiltekst" aria-live="polite"></p>
+      <button type="submit" class="knapp-kant">Legg til spiller</button>
+    </form>
+    <button id="oppsett-ferdig" type="button" class="knapp-start" disabled>FERDIG</button>
+  </div>
+</section>
+
+<!-- Startskjerm -->
+<section id="skjerm-start" class="skjerm skjerm-start" hidden>
+  <header class="start-topp">
+    <h1 class="pixel tittel">GANGETABELLEN</h1>
+    <p class="dempet undertittel">Slå rekorden – stykke for stykke.</p>
+    <button id="knapp-innstillinger" type="button" class="ikonknapp" aria-label="Innstillinger">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>
+    </button>
+  </header>
+  <div class="start-innhold">
+    <div class="start-valg">
+      <div class="felt">
+        <label for="navn" class="etikett-felt">Hvem spiller?</label>
+        <input id="navn" class="tekstfelt navnefelt mono" maxlength="20" autocomplete="off" spellcheck="false" placeholder="Skriv navnet ditt">
+        <div id="spillerknapper" class="spillerknapper"></div>
+      </div>
+      <div class="felt">
+        <div class="felt-topp"><span id="tabell-tittel" class="etikett-felt">Hvilke gangetabeller?</span><span id="antall-stykker" class="dempet"></span></div>
+        <div id="tabellknapper" class="tabellknapper" role="group" aria-labelledby="tabell-tittel"></div>
+      </div>
+      <p id="start-feil" class="feiltekst" aria-live="polite"></p>
+      <button id="knapp-start" type="button" class="knapp-start">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>
+        <span class="pixel">START</span>
+      </button>
+    </div>
+    <div class="kort highscore">
+      <div class="hs-topp"><span class="dempet hs-etikett">Highscore for</span><span id="hs-tabeller" class="mono aksent hs-tabeller"></span></div>
+      <div class="hs-lister">
+        <div class="hs-liste">
+          <h2 class="pixel liste-tittel">TOPP 10</h2>
+          <ol id="hs-topp10" class="liste"></ol>
+        </div>
+        <div class="hs-liste">
+          <h2 class="pixel liste-tittel">TOPP 5 <span id="hs-navn" class="mono liste-navn"></span></h2>
+          <ol id="hs-topp5" class="liste"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Spill -->
+<section id="skjerm-spill" class="skjerm skjerm-spill" hidden>
+  <div id="klokke" class="klokke mono" role="timer" aria-label="Tid">00:00.0</div>
+  <div class="spill-midt">
+    <div class="spill-oppgave">
+      <div id="stykke" class="stykke mono"></div>
+      <div id="svar" class="svarfelt mono" role="textbox" aria-label="Ditt svar" aria-live="polite"></div>
+      <p id="spill-melding" class="spill-melding" aria-live="assertive"></p>
+    </div>
+    <div id="talltastatur" class="talltastatur" hidden>
+      <button type="button" data-tast="1">1</button>
+      <button type="button" data-tast="2">2</button>
+      <button type="button" data-tast="3">3</button>
+      <button type="button" data-tast="4">4</button>
+      <button type="button" data-tast="5">5</button>
+      <button type="button" data-tast="6">6</button>
+      <button type="button" data-tast="7">7</button>
+      <button type="button" data-tast="8">8</button>
+      <button type="button" data-tast="9">9</button>
+      <button type="button" data-tast="slett" class="tast-slett" aria-label="Slett">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 5H8l-6 7 6 7h13z"></path><path d="M17 9l-6 6M11 9l6 6"></path></svg>
+      </button>
+      <button type="button" data-tast="0">0</button>
+      <button type="button" data-tast="ok" class="tast-ok">OK</button>
+    </div>
+  </div>
+</section>
+
+<!-- Resultat -->
+<section id="skjerm-resultat" class="skjerm skjerm-resultat" hidden>
+  <div class="res-venstre">
+    <div class="pixel res-ferdig">FERDIG!</div>
+    <div id="res-navn" class="mono res-navn"></div>
+    <div class="res-tidblokk">
+      <div class="dempet etikett-stor">Din tid</div>
+      <div id="res-tid" class="mono res-tid"></div>
+      <div id="res-info" class="dempet res-info"></div>
+    </div>
+    <div id="res-merker" class="merker"></div>
+    <div class="res-knapper">
+      <button id="knapp-igjen" type="button" class="knapp-start knapp-start-liten"><span class="pixel">SPILL IGJEN</span></button>
+      <button id="knapp-til-start" type="button" class="knapp-kant">Til start</button>
+    </div>
+  </div>
+  <div class="kort res-hoyre">
+    <div class="hs-topp"><span class="dempet hs-etikett">Highscore for</span><span id="res-tabeller" class="mono aksent hs-tabeller"></span></div>
+    <div>
+      <h2 class="pixel liste-tittel">TOPP 10</h2>
+      <ol id="res-topp10" class="liste"></ol>
+    </div>
+    <div>
+      <h2 class="pixel liste-tittel">TOPP 5 <span id="res-navn-liste" class="mono liste-navn"></span></h2>
+      <ol id="res-topp5" class="liste"></ol>
+    </div>
+  </div>
+</section>
+
+<!-- Dialog -->
+<div id="dialog" class="dialog-bakgrunn" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-tittel">
+    <h2 id="dialog-tittel" class="dialog-tittel"></h2>
+    <div id="dialog-innhold" class="dialog-innhold"></div>
+    <div id="dialog-knapper" class="dialog-knapper"></div>
+  </div>
+</div>
+<!--SCRIPT-->
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "gangetabellen",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Gangetabell-spill med tidtaking og highscore",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.js"
+  }
+}

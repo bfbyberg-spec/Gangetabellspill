@@ -17,11 +17,15 @@ tannhjulet på startskjermen.
 
 ## Regler
 
-- Velg hvilke gangetabeller som skal være med (0–10). Hver tabell gir 11 stykker, og alle
-  sammen gir 121. Stykkene kommer i tilfeldig rekkefølge.
+- Velg hvilke gangetabeller som skal være med (0–10). Stykkene kommer i tilfeldig rekkefølge.
+- **Begge veier** (av som standard): Når den er av, er 5 × 6 og 6 × 5 samme stykke, og alle
+  tabeller gir 66 stykker. Når den er på, kommer begge, og alle tabeller gir 121.
+- **Trykk Enter for å svare** (på som standard): Når den er av, sendes svaret med en gang det
+  har like mange siffer som fasiten. For 9 × 1 holder ett siffer. For 10 × 10 vurderes svaret
+  først etter tre siffer.
 - Klokken går fra første stykke til siste riktige svar. Feil svar gir ingen tidsstraff. Man
   prøver igjen til svaret er riktig, og antall feil vises til slutt.
-- Hver kombinasjon av tabeller har egne lister: **topp 10** for alle og **topp 5** per spiller.
+- Hver kombinasjon av tabeller, «begge veier» og «Enter» har egne lister: **topp 10** for alle og **topp 5** per spiller.
   Samme spiller kan stå flere ganger. Ved lik tid vinner den med færrest feil.
 
 ## Data

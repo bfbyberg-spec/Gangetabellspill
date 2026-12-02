@@ -52,6 +52,16 @@
         <div class="felt-topp"><span id="tabell-tittel" class="etikett-felt">Hvilke gangetabeller?</span><span id="antall-stykker" class="dempet"></span></div>
         <div id="tabellknapper" class="tabellknapper" role="group" aria-labelledby="tabell-tittel"></div>
       </div>
+      <div class="felt brytere">
+        <button id="bryter-begge" type="button" class="bryter" role="switch" aria-checked="false">
+          <span class="bryter-spor" aria-hidden="true"><span class="bryter-knott"></span></span>
+          <span class="bryter-tekst">Begge veier <span class="dempet">– både 5 × 6 og 6 × 5</span></span>
+        </button>
+        <button id="bryter-enter" type="button" class="bryter" role="switch" aria-checked="true">
+          <span class="bryter-spor" aria-hidden="true"><span class="bryter-knott"></span></span>
+          <span class="bryter-tekst">Trykk Enter for å svare <span id="enter-forklaring" class="dempet"></span></span>
+        </button>
+      </div>
       <p id="start-feil" class="feiltekst" aria-live="polite"></p>
       <button id="knapp-start" type="button" class="knapp-start">
         <svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>

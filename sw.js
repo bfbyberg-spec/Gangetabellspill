@@ -1,5 +1,5 @@
 /* Service worker: gjør spillet tilgjengelig uten nett. Versjonen settes av build.mjs. */
-var CACHE = 'gangetabell-192760b0f9';
+var CACHE = 'gangetabell-13ddb51e61';
 var FILER = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', function (e) {

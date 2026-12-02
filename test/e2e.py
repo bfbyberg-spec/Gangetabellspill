@@ -81,18 +81,21 @@ def main():
 
         # Start: tabellvalg oppdaterer teller og highscore-overskrift
         expect(page.locator('#skjerm-start')).to_be_visible()
+        expect(page.locator('#antall-stykker')).to_have_text('66 stykker')
+        expect(page.locator('#hs-tabeller')).to_have_text('Alle tabeller · Én vei · med Enter')
+        page.click('#bryter-begge')
         expect(page.locator('#antall-stykker')).to_have_text('121 stykker')
-        expect(page.locator('#hs-tabeller')).to_have_text('Alle tabeller')
+        expect(page.locator('#hs-tabeller')).to_have_text('Alle tabeller · Begge veier · med Enter')
+        page.click('#bryter-begge')
         page.click('.spillerknapp:has-text("Test A")')
         expect(page.locator('#navn')).to_have_value('Test A')
-        shot(page, '1-start')
         page.click('.tabellknapp.alle')
         expect(page.locator('#antall-stykker')).to_have_text('0 stykker')
         expect(page.locator('#knapp-start')).to_be_disabled()
         page.click('.tabellknapp[aria-label="Tabell 7"]')
         page.click('.tabellknapp[aria-label="Tabell 6"]')
-        expect(page.locator('#antall-stykker')).to_have_text('22 stykker')
-        expect(page.locator('#hs-tabeller')).to_have_text('Tabellene 6 og 7')
+        expect(page.locator('#antall-stykker')).to_have_text('21 stykker')
+        expect(page.locator('#hs-tabeller')).to_have_text('Tabellene 6 og 7 · Én vei · med Enter')
         expect(page.locator('#hs-topp10')).to_contain_text('Ingen tider')
 
         # Spill med tastatur: én feil, så riktige svar
@@ -119,7 +122,7 @@ def main():
         expect(page.locator('#res-merker')).to_contain_text('Plass 1 på topp 10')
         expect(page.locator('#res-merker')).to_contain_text('Plass 1 på din topp 5')
         expect(page.locator('#res-topp10 li.ny')).to_have_count(1)
-        expect(page.locator('#res-tabeller')).to_have_text('Tabellene 6 og 7')
+        expect(page.locator('#res-tabeller')).to_have_text('Tabellene 6 og 7 · Én vei · med Enter')
         shot(page, '3-resultat')
 
         # Til start: listen for 6 og 7 har nå én tid, "Alle" har ingen
@@ -131,7 +134,7 @@ def main():
         page.click('.tabellknapp.alle')
         page.click('.tabellknapp[aria-label="Tabell 6"]')
         page.click('.tabellknapp[aria-label="Tabell 7"]')
-        expect(page.locator('#hs-tabeller')).to_have_text('Tabellene 6 og 7')
+        expect(page.locator('#hs-tabeller')).to_have_text('Tabellene 6 og 7 · Én vei · med Enter')
 
         # Ny spiller via navnefeltet
         page.fill('#navn', 'Test C')
@@ -152,6 +155,38 @@ def main():
         expect(page.locator('#skjerm-start')).to_be_visible()
         expect(page.locator('#hs-topp10')).to_contain_text('Test A')
         expect(page.locator('.spillerknapp')).to_have_count(3)
+
+        # Uten Enter: svaret sendes når det har nok siffer, egen highscore-liste
+        page.click('.spillerknapp:has-text("Test B")')
+        page.click('#bryter-enter')
+        expect(page.locator('#hs-tabeller')).to_have_text('Tabellene 6 og 7 · Én vei · uten Enter')
+        expect(page.locator('#hs-topp10')).to_contain_text('Ingen tider')
+        page.click('#knapp-start')
+        expect(page.locator('#spill-melding')).to_have_text('Skriv svaret')
+        ans = str(answer(page))
+        if len(ans) > 1:
+            page.keyboard.type(ans[0])
+            expect(page.locator('#spill-melding')).not_to_have_text('Ikke helt – prøv igjen!')
+            expect(page.locator('#svar')).to_have_text(ans[0])
+            page.keyboard.press('Backspace')
+        wrong = ('1' * len(ans)) if ('1' * len(ans)) != ans else ('2' * len(ans))
+        page.keyboard.type(wrong)
+        expect(page.locator('#spill-melding')).to_have_text('Ikke helt – prøv igjen!')
+        expect(page.locator('#svar')).to_have_text('')
+        for _ in range(3):
+            page.keyboard.type(str(answer(page)))
+        expect(page.locator('#skjerm-resultat')).to_be_visible()
+        expect(page.locator('#res-tabeller')).to_have_text('Tabellene 6 og 7 · Én vei · uten Enter')
+        expect(page.locator('#res-topp10 li')).to_have_count(1)
+        expect(page.locator('#res-topp10')).to_contain_text('Test B')
+        page.click('#knapp-til-start')
+        page.click('#bryter-enter')
+        expect(page.locator('#hs-topp10 li')).to_have_count(1)
+        expect(page.locator('#hs-topp10')).to_contain_text('Test A')
+        page.wait_for_timeout(300)
+        knott = page.locator('#bryter-enter .bryter-knott').evaluate('e => getComputedStyle(e).left')
+        assert knott == '32px', 'bryteren for Enter skal stå på: ' + knott
+        shot(page, '1-start')
         ctx.close()
 
         # ---------- Nettbrett med berøring ----------

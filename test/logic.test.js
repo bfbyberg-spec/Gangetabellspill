@@ -21,27 +21,51 @@ function memoryStorage() {
   };
 }
 
-test('alle tabeller gir 121 stykker, hver tabell×faktor nøyaktig én gang', () => {
-  const p = GT.generateProblems(GT.ALL_TABLES, seeded(1));
-  assert.equal(p.length, 121);
-  const seen = new Set();
-  for (const x of p) {
-    const other = x.a === x.tabell ? x.b : x.a;
-    const key = x.tabell + 'x' + other;
-    assert.ok(!seen.has(key), 'duplikat ' + key);
-    seen.add(key);
-    assert.equal(x.svar, x.a * x.b);
-    assert.ok(x.a >= 0 && x.a <= 10 && x.b >= 0 && x.b <= 10);
-  }
-  assert.equal(seen.size, 121);
+const EN = { beggeVeier: false };
+const BEGGE = { beggeVeier: true };
+const par = (x) => Math.min(x.a, x.b) + 'x' + Math.max(x.a, x.b);
+
+test('én vei, alle tabeller: 66 stykker, hvert par nøyaktig én gang', () => {
+  const p = GT.generateProblems(GT.ALL_TABLES, EN, seeded(1));
+  assert.equal(p.length, 66);
+  assert.equal(new Set(p.map(par)).size, 66);
+  assert.ok(p.every((x) => x.svar === x.a * x.b && x.a >= 0 && x.a <= 10 && x.b >= 0 && x.b <= 10));
+  assert.ok(p.some((x) => x.a > x.b) && p.some((x) => x.a < x.b), 'faktorene vises i begge rekkefølger');
 });
 
-test('én tabell gir 11 stykker, inkludert 0 og 10', () => {
-  const p = GT.generateProblems([7], seeded(2));
-  assert.equal(p.length, 11);
-  const others = p.map((x) => (x.a === 7 && x.b !== 7 ? x.b : x.b === 7 && x.a !== 7 ? x.a : 7)).sort((a, b) => a - b);
-  assert.deepEqual(others, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-  assert.ok(p.every((x) => x.a === 7 || x.b === 7));
+test('begge veier, alle tabeller: 121 stykker, 5×6 og 6×5 hver for seg', () => {
+  const p = GT.generateProblems(GT.ALL_TABLES, BEGGE, seeded(1));
+  assert.equal(p.length, 121);
+  const keys = new Set(p.map((x) => x.a + 'x' + x.b));
+  assert.equal(keys.size, 121);
+  assert.ok(keys.has('5x6') && keys.has('6x5'));
+});
+
+test('én tabell: 11 (én vei) eller 21 (begge veier), alltid med tabellen som faktor', () => {
+  const en = GT.generateProblems([7], EN, seeded(2));
+  assert.equal(en.length, 11);
+  assert.ok(en.every((x) => x.a === 7 || x.b === 7));
+  assert.deepEqual(en.map((x) => (x.a === 7 ? x.b : x.a)).sort((a, b) => a - b), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  const begge = GT.generateProblems([7], BEGGE, seeded(2));
+  assert.equal(begge.length, 21);
+  assert.ok(begge.every((x) => x.a === 7 || x.b === 7));
+  assert.equal(begge.filter((x) => x.a === 7 && x.b === 7).length, 1);
+});
+
+test('flere tabeller: overlapp telles én gang', () => {
+  const en = GT.generateProblems([6, 7, 8], EN, seeded(3));
+  assert.equal(en.length, 30);
+  assert.equal(new Set(en.map(par)).size, 30);
+  assert.equal(GT.generateProblems([6, 7, 8], BEGGE, seeded(3)).length, 57);
+});
+
+test('antall stykker stemmer med genereringen for alle kombinasjoner av antall tabeller', () => {
+  for (let k = 0; k <= 11; k++) {
+    const sel = GT.ALL_TABLES.slice(0, k);
+    assert.equal(GT.problemCount(sel, EN), GT.generateProblems(sel, EN).length, 'én vei k=' + k);
+    assert.equal(GT.problemCount(sel, BEGGE), GT.generateProblems(sel, BEGGE).length, 'begge veier k=' + k);
+  }
+  assert.equal(GT.problemCount(GT.ALL_TABLES), 66, 'standard er én vei');
 });
 
 test('tabell 0 gir bare svar 0', () => {
@@ -50,17 +74,40 @@ test('tabell 0 gir bare svar 0', () => {
   assert.ok(p.every((x) => x.svar === 0));
 });
 
-test('flere tabeller og ugyldige verdier', () => {
-  assert.equal(GT.generateProblems([6, 7, 8]).length, 33);
-  assert.equal(GT.generateProblems([6, 6, '7', 11, -1, 2.5]).length, 22);
+test('ugyldige tabellverdier ignoreres', () => {
+  assert.equal(GT.generateProblems([6, 6, '7', 11, -1, 2.5]).length, GT.problemCount([6, 7]));
   assert.equal(GT.problemCount([]), 0);
-  assert.equal(GT.problemCount(GT.ALL_TABLES), 121);
 });
 
 test('rekkefølgen blandes', () => {
-  const a = GT.generateProblems(GT.ALL_TABLES, seeded(10)).map((x) => x.a + 'x' + x.b).join();
-  const b = GT.generateProblems(GT.ALL_TABLES, seeded(11)).map((x) => x.a + 'x' + x.b).join();
+  const a = GT.generateProblems(GT.ALL_TABLES, BEGGE, seeded(10)).map((x) => x.a + 'x' + x.b).join();
+  const b = GT.generateProblems(GT.ALL_TABLES, BEGGE, seeded(11)).map((x) => x.a + 'x' + x.b).join();
   assert.notEqual(a, b);
+});
+
+test('uten Enter: venter til riktig antall siffer', () => {
+  assert.equal(GT.autoCheck({ a: 9, b: 1 }, ''), 'vent');
+  assert.equal(GT.autoCheck({ a: 9, b: 1 }, '9'), 'riktig');
+  assert.equal(GT.autoCheck({ a: 9, b: 1 }, '8'), 'feil');
+  assert.equal(GT.autoCheck({ a: 10, b: 10 }, '9'), 'vent');
+  assert.equal(GT.autoCheck({ a: 10, b: 10 }, '99'), 'vent');
+  assert.equal(GT.autoCheck({ a: 10, b: 10 }, '999'), 'feil');
+  assert.equal(GT.autoCheck({ a: 10, b: 10 }, '100'), 'riktig');
+  assert.equal(GT.autoCheck({ a: 0, b: 7 }, '0'), 'riktig');
+  assert.equal(GT.autoCheck({ a: 0, b: 7 }, '5'), 'feil');
+  assert.equal(GT.autoCheck({ a: 7, b: 8 }, '5'), 'vent');
+  assert.equal(GT.autoCheck({ a: 7, b: 8 }, '54'), 'feil');
+});
+
+test('modus og listenøkler', () => {
+  assert.equal(GT.modeKey({}), 'b0e1');
+  assert.equal(GT.modeKey({ beggeVeier: true, medEnter: false }), 'b1e0');
+  assert.equal(GT.listKey([8, 6, 7], { medEnter: false }), '6,7,8#b0e0');
+  assert.deepEqual(GT.parseListKey('6,7,8#b1e0'), { tabeller: [6, 7, 8], opts: { beggeVeier: true, medEnter: false } });
+  assert.equal(GT.parseListKey('6,7,8#v0'), null);
+  assert.equal(GT.parseListKey('#b0e1'), null);
+  assert.equal(GT.modeLabel({}), 'Én vei · med Enter');
+  assert.equal(GT.modeLabel({ beggeVeier: true, medEnter: false }), 'Begge veier · uten Enter');
 });
 
 test('svarsjekk', () => {
@@ -103,50 +150,51 @@ test('tidsformat', () => {
 });
 
 function makeResults() {
-  const k = GT.tableKey(GT.ALL_TABLES);
-  const r = (id, spillerId, tidMs, feil, dato, key) => ({ id, spillerId, tidMs, feil, dato: dato || '2026-01-01T00:00:00.000Z', tabellNokkel: key || k });
+  const k = GT.listKey(GT.ALL_TABLES, {});
+  const r = (id, spillerId, tidMs, feil, dato, key) => ({ id, spillerId, tidMs, feil, dato: dato || '2026-01-01T00:00:00.000Z', liste: key || k });
   return [
     r('a', 'p1', 221800, 0), r('b', 'p2', 235200, 1), r('c', 'p1', 253500, 2),
     r('d', 'p3', 242600, 0), r('e', 'p4', 250100, 3), r('f', 'p2', 261000, 0),
     r('g', 'p4', 267900, 1), r('h', 'p3', 273400, 0), r('i', 'p2', 280700, 0),
     r('j', 'p1', 288300, 0), r('k', 'p4', 292000, 0), r('l', 'p3', 295800, 0),
-    r('x', 'p1', 100000, 0, null, '7')
+    r('x', 'p1', 100000, 0, null, '7#b0e1'), r('y', 'p1', 90000, 0, null, GT.listKey(GT.ALL_TABLES, { medEnter: false }))
   ];
 }
 
 test('topp 10 og topp 5: sortering, samme spiller flere ganger, egen nøkkel', () => {
   const res = makeResults();
-  const k = GT.tableKey(GT.ALL_TABLES);
+  const k = GT.listKey(GT.ALL_TABLES, {});
   const t10 = GT.topN(res, k, 10);
   assert.equal(t10.length, 10);
   assert.deepEqual(t10.map((x) => x.id), ['a', 'b', 'd', 'e', 'c', 'f', 'g', 'h', 'i', 'j']);
   assert.equal(t10.filter((x) => x.spillerId === 'p1').length, 3);
   assert.deepEqual(GT.topN(res, k, 5, 'p1').map((x) => x.id), ['a', 'c', 'j']);
-  assert.deepEqual(GT.topN(res, '7', 10).map((x) => x.id), ['x']);
-  assert.deepEqual(GT.topN(res, '6,7,8', 10), []);
+  assert.deepEqual(GT.topN(res, '7#b0e1', 10).map((x) => x.id), ['x']);
+  assert.deepEqual(GT.topN(res, GT.listKey(GT.ALL_TABLES, { medEnter: false }), 10).map((x) => x.id), ['y'], 'uten Enter er egen liste');
+  assert.deepEqual(GT.topN(res, GT.listKey(GT.ALL_TABLES, { beggeVeier: true }), 10), [], 'begge veier er egen liste');
 });
 
 test('likhet: tid, så feil, så dato', () => {
-  const k = '5';
+  const k = '5#b0e1';
   const res = [
-    { id: 'a', spillerId: 'p', tidMs: 1000, feil: 2, dato: '2026-01-01', tabellNokkel: k },
-    { id: 'b', spillerId: 'p', tidMs: 1000, feil: 1, dato: '2026-01-03', tabellNokkel: k },
-    { id: 'c', spillerId: 'p', tidMs: 1000, feil: 1, dato: '2026-01-02', tabellNokkel: k },
-    { id: 'd', spillerId: 'p', tidMs: 999, feil: 9, dato: '2026-01-09', tabellNokkel: k }
+    { id: 'a', spillerId: 'p', tidMs: 1000, feil: 2, dato: '2026-01-01', liste: k },
+    { id: 'b', spillerId: 'p', tidMs: 1000, feil: 1, dato: '2026-01-03', liste: k },
+    { id: 'c', spillerId: 'p', tidMs: 1000, feil: 1, dato: '2026-01-02', liste: k },
+    { id: 'd', spillerId: 'p', tidMs: 999, feil: 9, dato: '2026-01-09', liste: k }
   ];
   assert.deepEqual(GT.topN(res, k, 10).map((x) => x.id), ['d', 'c', 'b', 'a']);
 });
 
 test('plassering og avstand til plass 5', () => {
   const res = makeResults();
-  const k = GT.tableKey(GT.ALL_TABLES);
-  const fast = { id: 'n1', spillerId: 'p4', tidMs: 230000, feil: 4, dato: '2026-12-02T00:00:00.000Z', tabellNokkel: k };
+  const k = GT.listKey(GT.ALL_TABLES, {});
+  const fast = { id: 'n1', spillerId: 'p4', tidMs: 230000, feil: 4, dato: '2026-12-02T00:00:00.000Z', liste: k };
   const all = res.concat([fast]);
   assert.equal(GT.placementOf(all, 'n1', k, 10), 2);
   assert.equal(GT.placementOf(all, 'n1', k, 5, 'p4'), 1);
   assert.equal(GT.behindPlace(all, fast, 5, 'p4'), null);
 
-  const slow = { id: 'n2', spillerId: 'p2', tidMs: 400000, feil: 0, dato: '2026-12-02T00:00:00.000Z', tabellNokkel: k };
+  const slow = { id: 'n2', spillerId: 'p2', tidMs: 400000, feil: 0, dato: '2026-12-02T00:00:00.000Z', liste: k };
   const all2 = res.concat([slow]);
   assert.equal(GT.placementOf(all2, 'n2', k, 10), 0);
   // p2 har bare 3 tider fra før, så den nye kommer inn på topp 5 som nr. 4
@@ -156,8 +204,8 @@ test('plassering og avstand til plass 5', () => {
   assert.equal(GT.behindPlace(all2, slow, 10), 111700);
 
   // full topp 5 for p9 og et tregt resultat
-  const p9 = [1, 2, 3, 4, 5].map((i) => ({ id: 'q' + i, spillerId: 'p9', tidMs: 10000 * i, feil: 0, dato: '2026-01-01', tabellNokkel: k }));
-  const slow9 = { id: 'q9', spillerId: 'p9', tidMs: 54000, feil: 0, dato: '2026-12-02', tabellNokkel: k };
+  const p9 = [1, 2, 3, 4, 5].map((i) => ({ id: 'q' + i, spillerId: 'p9', tidMs: 10000 * i, feil: 0, dato: '2026-01-01', liste: k }));
+  const slow9 = { id: 'q9', spillerId: 'p9', tidMs: 54000, feil: 0, dato: '2026-12-02', liste: k };
   const all3 = p9.concat([slow9]);
   assert.equal(GT.placementOf(all3, 'q9', k, 5, 'p9'), 0);
   assert.equal(GT.behindPlace(all3, slow9, 5, 'p9'), 4000);
@@ -176,8 +224,8 @@ test('spillere: legg til, finn uten store/små bokstaver, endre, slett', () => {
   assert.throws(() => GT.updatePlayer(d, b.id, { navn: 'Ola' }), /finnes/);
   GT.updatePlayer(d, b.id, { farge: '#5BD68A' });
   assert.equal(b.farge, '#5BD68A');
-  GT.addResult(d, b.id, [7], 5000, 0);
-  GT.addResult(d, a.id, [7], 6000, 0);
+  GT.addResult(d, b.id, [7], {}, 5000, 0);
+  GT.addResult(d, a.id, [7], {}, 6000, 0);
   d.sist.spillerId = b.id;
   GT.removePlayer(d, b.id);
   assert.equal(d.spillere.length, 1);
@@ -191,14 +239,15 @@ test('lagring: lagre og laste, korrupt JSON, manglende eller blokkert lagring', 
   assert.equal(store.available, true);
   const d = GT.emptyData();
   const p = GT.addPlayer(d, 'Kari', '#5AA9FF');
-  GT.addResult(d, p.id, [3, 4], 61234.4, 2, new Date('2026-12-02T10:00:00Z'));
-  d.sist = { spillerId: p.id, tabeller: [3, 4] };
+  GT.addResult(d, p.id, [3, 4], { beggeVeier: true, medEnter: false }, 61234.4, 2, new Date('2026-12-02T10:00:00Z'));
+  d.sist = { spillerId: p.id, tabeller: [3, 4], beggeVeier: true, medEnter: false };
   assert.equal(store.save(d), true);
   const back = store.load();
   assert.equal(back.spillere[0].navn, 'Kari');
   assert.equal(back.resultater[0].tidMs, 61234);
   assert.equal(back.resultater[0].tabellNokkel, '3,4');
-  assert.deepEqual(back.sist, { spillerId: p.id, tabeller: [3, 4] });
+  assert.equal(back.resultater[0].liste, '3,4#b1e0');
+  assert.deepEqual(back.sist, { spillerId: p.id, tabeller: [3, 4], beggeVeier: true, medEnter: false });
 
   st.setItem(GT.STORAGE_KEY, '{ikke json');
   assert.deepEqual(store.load(), GT.emptyData());
@@ -228,19 +277,22 @@ test('normalisering forkaster ugyldige data', () => {
   assert.equal(d.spillere[0].farge, GT.PALETTE[0].farge);
   assert.equal(d.resultater.length, 1);
   assert.equal(d.resultater[0].tabellNokkel, '6,7');
+  assert.equal(d.resultater[0].liste, '6,7#v0', 'gamle resultater uten modus havner i en skjult liste');
   assert.deepEqual(d.sist.tabeller, [3]);
+  assert.equal(d.sist.beggeVeier, false);
+  assert.equal(d.sist.medEnter, true);
 });
 
 test('import fletter inn uten duplikater og matcher spillere på navn', () => {
   const cur = GT.emptyData();
   const a = GT.addPlayer(cur, 'Ola', '#FF7EB6');
-  const r1 = GT.addResult(cur, a.id, [2], 9000, 0);
+  const r1 = GT.addResult(cur, a.id, [2], {}, 9000, 0);
 
   const other = GT.emptyData();
   const a2 = GT.addPlayer(other, 'ola', '#FF7EB6');
   const b2 = GT.addPlayer(other, 'Per', '#E6B422');
-  GT.addResult(other, a2.id, [2], 8000, 0);
-  GT.addResult(other, b2.id, [2], 7000, 1);
+  GT.addResult(other, a2.id, [2], {}, 8000, 0);
+  GT.addResult(other, b2.id, [2], {}, 7000, 1);
   other.resultater.push(Object.assign({}, r1));
 
   const m = GT.mergeData(cur, JSON.parse(JSON.stringify(other)));
@@ -249,5 +301,6 @@ test('import fletter inn uten duplikater og matcher spillere på navn', () => {
   assert.equal(m.data.spillere.length, 2);
   assert.equal(m.data.resultater.length, 3);
   assert.ok(m.data.resultater.every((r) => GT.getPlayer(m.data, r.spillerId)));
+  assert.ok(m.data.resultater.every((r) => r.liste === '2#b0e1'));
   assert.equal(cur.resultater.length, 1, 'originalen endres ikke');
 });

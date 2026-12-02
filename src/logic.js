@@ -49,8 +49,46 @@
     return 'Tabellene ' + t.slice(0, -1).join(', ') + ' og ' + t[t.length - 1];
   }
 
-  function problemCount(sel) {
-    return normalizeTables(sel).length * 11;
+  /* ---------- Spillmodus ---------- */
+  /* beggeVeier: 5×6 og 6×5 er to stykker. medEnter: svaret sendes med Enter/OK (ellers automatisk). */
+
+  function normalizeOptions(opts) {
+    opts = opts || {};
+    return { beggeVeier: opts.beggeVeier === true, medEnter: opts.medEnter !== false };
+  }
+
+  function modeKey(opts) {
+    var o = normalizeOptions(opts);
+    return 'b' + (o.beggeVeier ? 1 : 0) + 'e' + (o.medEnter ? 1 : 0);
+  }
+
+  function optionsFromMode(mode) {
+    var m = /^b([01])e([01])$/.exec(mode || '');
+    return m ? { beggeVeier: m[1] === '1', medEnter: m[2] === '1' } : null;
+  }
+
+  /* Én highscore-liste per kombinasjon av tabeller og modus, f.eks. "6,7,8#b0e1". */
+  function listKey(sel, opts) {
+    return tableKey(sel) + '#' + modeKey(opts);
+  }
+
+  function parseListKey(key) {
+    var m = /^([\d,]*)#(b[01]e[01])$/.exec(key || '');
+    if (!m) return null;
+    var t = normalizeTables(m[1].split(',').filter(function (x) { return x !== ''; }));
+    if (!t.length) return null;
+    return { tabeller: t, opts: optionsFromMode(m[2]) };
+  }
+
+  function modeLabel(opts) {
+    var o = normalizeOptions(opts);
+    return (o.beggeVeier ? 'Begge veier' : 'Én vei') + ' · ' + (o.medEnter ? 'med Enter' : 'uten Enter');
+  }
+
+  /* k tabeller: én vei = 11k − k(k−1)/2 stykker, begge veier = 22k − k² */
+  function problemCount(sel, opts) {
+    var k = normalizeTables(sel).length;
+    return normalizeOptions(opts).beggeVeier ? 22 * k - k * k : 11 * k - (k * (k - 1)) / 2;
   }
 
   function shuffle(arr, rng) {
@@ -64,14 +102,27 @@
     return arr;
   }
 
-  /* Tabell t gir t×0 … t×10. Faktorene vises i tilfeldig rekkefølge. */
-  function generateProblems(sel, rng) {
+  /* Alle stykker der minst én faktor er en valgt tabell (0–10).
+     Én vei: 5×6 og 6×5 er samme stykke, vist i tilfeldig rekkefølge.
+     Begge veier: 5×6 og 6×5 er to stykker. */
+  function generateProblems(sel, opts, rng) {
+    if (typeof opts === 'function') { rng = opts; opts = null; }
     var r = rng || Math.random;
+    var o = normalizeOptions(opts);
+    var tables = normalizeTables(sel);
+    var seen = {};
     var list = [];
-    normalizeTables(sel).forEach(function (t) {
+    function add(a, b) {
+      var key = o.beggeVeier ? a + 'x' + b : Math.min(a, b) + 'x' + Math.max(a, b);
+      if (seen[key]) return;
+      seen[key] = true;
+      if (!o.beggeVeier && r() < 0.5) { var tmp = a; a = b; b = tmp; }
+      list.push({ a: a, b: b, svar: a * b });
+    }
+    tables.forEach(function (t) {
       for (var n = 0; n <= 10; n++) {
-        var swap = r() < 0.5;
-        list.push({ a: swap ? n : t, b: swap ? t : n, svar: t * n, tabell: t });
+        add(t, n);
+        if (o.beggeVeier) add(n, t);
       }
     });
     return shuffle(list, r);
@@ -81,6 +132,15 @@
     var s = String(input == null ? '' : input).trim();
     if (!/^\d{1,4}$/.test(s)) return false;
     return Number(s) === problem.a * problem.b;
+  }
+
+  /* Uten Enter: svaret vurderes når det har like mange siffer som fasiten.
+     Gir 'vent', 'riktig' eller 'feil'. */
+  function autoCheck(problem, input) {
+    var s = String(input == null ? '' : input);
+    var len = String(problem.a * problem.b).length;
+    if (s.length < len) return 'vent';
+    return checkAnswer(problem, s) ? 'riktig' : 'feil';
   }
 
   /* ---------- Tid ---------- */
@@ -121,7 +181,7 @@
 
   function listFor(results, key, spillerId) {
     return (results || []).filter(function (r) {
-      return r.tabellNokkel === key && (spillerId == null || r.spillerId === spillerId);
+      return r.liste === key && (spillerId == null || r.spillerId === spillerId);
     }).slice().sort(compareResults);
   }
 
@@ -140,7 +200,7 @@
 
   /* Hvor mye tregere enn plass n (ms), når resultatet ikke kom inn og listen er full. Ellers null. */
   function behindPlace(results, result, n, spillerId) {
-    var others = listFor(results, result.tabellNokkel, spillerId).filter(function (r) { return r.id !== result.id; });
+    var others = listFor(results, result.liste, spillerId).filter(function (r) { return r.id !== result.id; });
     if (others.length < n) return null;
     var nth = others[n - 1];
     if (compareResults(result, nth) < 0) return null;
@@ -150,7 +210,7 @@
   /* ---------- Data og lagring ---------- */
 
   function emptyData() {
-    return { v: SCHEMA_VERSION, spillere: [], resultater: [], sist: { spillerId: null, tabeller: ALL_TABLES.slice() } };
+    return { v: SCHEMA_VERSION, spillere: [], resultater: [], sist: { spillerId: null, tabeller: ALL_TABLES.slice(), beggeVeier: false, medEnter: true } };
   }
 
   function makeId(prefix) {
@@ -182,9 +242,12 @@
       if (typeof r.tidMs !== 'number' || !isFinite(r.tidMs) || r.tidMs < 0) return;
       var key = tableKey(tablesFromKey(r.tabellNokkel));
       if (!key) return;
+      // Resultater fra før spillmodusene fantes, får en egen liste som ikke vises ("#v0").
+      var parsed = parseListKey(r.liste);
+      var liste = parsed ? listKey(parsed.tabeller, parsed.opts) : key + '#v0';
       rids[r.id] = true;
       d.resultater.push({
-        id: r.id, spillerId: r.spillerId, tabellNokkel: key,
+        id: r.id, spillerId: r.spillerId, tabellNokkel: key, liste: liste,
         tidMs: Math.round(r.tidMs), feil: Math.max(0, Math.floor(Number(r.feil) || 0)),
         dato: typeof r.dato === 'string' ? r.dato : new Date(0).toISOString()
       });
@@ -192,6 +255,9 @@
     if (raw.sist && typeof raw.sist === 'object') {
       if (ids[raw.sist.spillerId]) d.sist.spillerId = raw.sist.spillerId;
       if (Array.isArray(raw.sist.tabeller)) d.sist.tabeller = normalizeTables(raw.sist.tabeller);
+      var o = normalizeOptions(raw.sist);
+      d.sist.beggeVeier = o.beggeVeier;
+      d.sist.medEnter = o.medEnter;
     }
     return d;
   }
@@ -275,9 +341,9 @@
     if (data.sist.spillerId === id) data.sist.spillerId = null;
   }
 
-  function addResult(data, spillerId, sel, tidMs, feil, now) {
+  function addResult(data, spillerId, sel, opts, tidMs, feil, now) {
     var r = {
-      id: makeId('r'), spillerId: spillerId, tabellNokkel: tableKey(sel),
+      id: makeId('r'), spillerId: spillerId, tabellNokkel: tableKey(sel), liste: listKey(sel, opts),
       tidMs: Math.round(tidMs), feil: feil, dato: (now || new Date()).toISOString()
     };
     data.resultater.push(r);
@@ -303,7 +369,7 @@
     var added = 0;
     incoming.resultater.forEach(function (r) {
       if (have[r.id]) return;
-      out.resultater.push({ id: r.id, spillerId: idMap[r.spillerId], tabellNokkel: r.tabellNokkel, tidMs: r.tidMs, feil: r.feil, dato: r.dato });
+      out.resultater.push({ id: r.id, spillerId: idMap[r.spillerId], tabellNokkel: r.tabellNokkel, liste: r.liste, tidMs: r.tidMs, feil: r.feil, dato: r.dato });
       have[r.id] = true;
       added++;
     });
@@ -314,7 +380,8 @@
     ALL_TABLES: ALL_TABLES, STORAGE_KEY: STORAGE_KEY, PALETTE: PALETTE,
     normalizeTables: normalizeTables, tableKey: tableKey, tablesFromKey: tablesFromKey,
     tableLabel: tableLabel, problemCount: problemCount, generateProblems: generateProblems,
-    checkAnswer: checkAnswer, formatTime: formatTime, formatClock: formatClock, formatSeconds: formatSeconds,
+    checkAnswer: checkAnswer, autoCheck: autoCheck,
+    normalizeOptions: normalizeOptions, modeKey: modeKey, listKey: listKey, parseListKey: parseListKey, modeLabel: modeLabel, formatTime: formatTime, formatClock: formatClock, formatSeconds: formatSeconds,
     compareResults: compareResults, topN: topN, placementOf: placementOf, behindPlace: behindPlace,
     emptyData: emptyData, normalizeData: normalizeData, createStore: createStore,
     findPlayerByName: findPlayerByName, getPlayer: getPlayer, addPlayer: addPlayer,

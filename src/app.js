@@ -17,6 +17,8 @@
     skjerm: null,
     valgtSpillerId: data.sist.spillerId,
     tabeller: data.sist.tabeller.slice(),
+    beggeVeier: data.sist.beggeVeier,
+    medEnter: data.sist.medEnter,
     spill: null,
     resultatVistTid: 0,
     dialogAapen: false,
@@ -250,12 +252,16 @@
         }
       }, [String(t)]));
     });
-    var antall = GT.problemCount(state.tabeller);
+    $('bryter-begge').setAttribute('aria-checked', state.beggeVeier ? 'true' : 'false');
+    $('bryter-enter').setAttribute('aria-checked', state.medEnter ? 'true' : 'false');
+    $('enter-forklaring').textContent = state.medEnter ? '' : '– svaret sendes når det har nok siffer';
+
+    var antall = GT.problemCount(state.tabeller, valg());
     $('antall-stykker').textContent = antall + ' stykker';
     $('knapp-start').disabled = antall === 0;
 
-    $('hs-tabeller').textContent = GT.tableLabel(state.tabeller);
-    var key = GT.tableKey(state.tabeller);
+    $('hs-tabeller').textContent = GT.tableLabel(state.tabeller) + ' · ' + GT.modeLabel(valg());
+    var key = antall ? GT.listKey(state.tabeller, valg()) : '';
     var tomTekst = antall === 0 ? 'Velg minst én tabell.' : 'Ingen tider ennå – bli den første!';
     tegnListe($('hs-topp10'), key ? GT.topN(data.resultater, key, 10) : [], { navn: true, tom: tomTekst });
     $('hs-navn').textContent = p ? p.navn : '';
@@ -267,9 +273,16 @@
   }
 
   function lagreSist() {
-    data.sist = { spillerId: state.valgtSpillerId, tabeller: state.tabeller.slice() };
+    data.sist = { spillerId: state.valgtSpillerId, tabeller: state.tabeller.slice(), beggeVeier: state.beggeVeier, medEnter: state.medEnter };
     lagre();
   }
+
+  function valg() {
+    return { beggeVeier: state.beggeVeier, medEnter: state.medEnter };
+  }
+
+  $('bryter-begge').addEventListener('click', function () { state.beggeVeier = !state.beggeVeier; tegnStart(); lagreSist(); });
+  $('bryter-enter').addEventListener('click', function () { state.medEnter = !state.medEnter; tegnStart(); lagreSist(); });
 
   function tegnListe(ol, rader, opts) {
     tom(ol);
@@ -351,11 +364,13 @@
   function startSpill() {
     var p = GT.getPlayer(data, state.valgtSpillerId);
     if (!p) { visStart(); return; }
-    var stykker = GT.generateProblems(state.tabeller);
+    var opts = valg();
+    var stykker = GT.generateProblems(state.tabeller, opts);
     if (DEBUG) stykker = stykker.slice(0, DEBUG_STYKKER);
     state.spill = {
       spillerId: p.id,
       tabeller: state.tabeller.slice(),
+      opts: opts,
       stykker: stykker,
       indeks: 0,
       svar: '',
@@ -366,6 +381,7 @@
     };
     settSpillerFarge(p.farge);
     brukTastatur(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    document.querySelector('#talltastatur .tast-ok').style.visibility = opts.medEnter ? '' : 'hidden';
     visSkjerm('spill');
     try { history.pushState({ spill: true }, ''); } catch (e) { /* ignorer */ }
     var rot = document.documentElement;
@@ -373,9 +389,8 @@
       rot.requestFullscreen().catch(function () { /* ignorer */ });
     }
     visStykke();
-    $('spill-melding').textContent = 'Skriv svaret og trykk Enter';
     $('spill-melding').className = 'spill-melding hint';
-    if (state.tastatur) $('spill-melding').textContent = 'Trykk på tallene og OK';
+    $('spill-melding').textContent = hintTekst();
     state.spill.start = performance.now();
     oppdaterKlokke();
   }
@@ -400,6 +415,12 @@
     tegnSvar();
   }
 
+  function hintTekst() {
+    var medEnter = state.spill ? state.spill.opts.medEnter : state.medEnter;
+    if (state.tastatur) return medEnter ? 'Trykk på tallene og OK' : 'Trykk på tallene';
+    return medEnter ? 'Skriv svaret og trykk Enter' : 'Skriv svaret';
+  }
+
   function tegnSvar() {
     $('svar').textContent = state.spill.svar;
   }
@@ -411,6 +432,10 @@
     s.svar += d;
     $('svar').classList.remove('feil');
     tegnSvar();
+    if (!s.opts.medEnter) {
+      var status = GT.autoCheck(s.stykker[s.indeks], s.svar);
+      if (status !== 'vent') vurder(status === 'riktig');
+    }
   }
 
   function slett() {
@@ -422,10 +447,14 @@
 
   function sendSvar() {
     var s = state.spill;
-    if (!s || s.ferdig || s.svar === '') return;
-    var st = s.stykker[s.indeks];
+    if (!s || s.ferdig || s.svar === '' || !s.opts.medEnter) return;
+    vurder(GT.checkAnswer(s.stykker[s.indeks], s.svar));
+  }
+
+  function vurder(riktig) {
+    var s = state.spill;
     var felt = $('svar');
-    if (GT.checkAnswer(st, s.svar)) {
+    if (riktig) {
       felt.classList.remove('feil');
       felt.classList.add('riktig');
       setTimeout(function () { felt.classList.remove('riktig'); }, 180);
@@ -475,7 +504,7 @@
     s.ferdig = true;
     cancelAnimationFrame(s.raf);
     $('klokke').textContent = GT.formatClock(tidMs);
-    var r = GT.addResult(data, s.spillerId, s.tabeller, tidMs, s.feil);
+    var r = GT.addResult(data, s.spillerId, s.tabeller, s.opts, tidMs, s.feil);
     lagre();
     state.spill = null;
     visResultat(r, s.stykker.length);
@@ -495,7 +524,7 @@
     if (!state.tastatur) {
       brukTastatur(true);
       $('spill-melding').className = 'spill-melding hint';
-      $('spill-melding').textContent = 'Trykk på tallene og OK';
+      $('spill-melding').textContent = hintTekst();
     }
   }, { passive: true });
 
@@ -518,10 +547,11 @@
     $('res-navn').textContent = p.navn;
     $('res-tid').textContent = GT.formatTime(r.tidMs);
     $('res-info').textContent = antall + ' stykker · ' + (r.feil === 0 ? 'ingen feil' : r.feil + (r.feil === 1 ? ' feil' : ' feil') + ' underveis');
-    $('res-tabeller').textContent = GT.tableLabel(GT.tablesFromKey(r.tabellNokkel));
+    var liste = GT.parseListKey(r.liste);
+    $('res-tabeller').textContent = GT.tableLabel(liste.tabeller) + ' · ' + GT.modeLabel(liste.opts);
 
-    var p10 = GT.placementOf(data.resultater, r.id, r.tabellNokkel, 10);
-    var p5 = GT.placementOf(data.resultater, r.id, r.tabellNokkel, 5, p.id);
+    var p10 = GT.placementOf(data.resultater, r.id, r.liste, 10);
+    var p5 = GT.placementOf(data.resultater, r.id, r.liste, 5, p.id);
     var merker = $('res-merker');
     tom(merker);
     if (p10) {
@@ -543,10 +573,10 @@
       merker.appendChild(el('div', { class: 'merke av', text: 'Ikke på din topp 5' + (b5 != null ? ' – ' + GT.formatSeconds(b5) + ' fra plass 5' : '') }));
     }
 
-    tegnListe($('res-topp10'), GT.topN(data.resultater, r.tabellNokkel, 10), { navn: true, nyId: r.id, tom: '' });
+    tegnListe($('res-topp10'), GT.topN(data.resultater, r.liste, 10), { navn: true, nyId: r.id, tom: '' });
     $('res-navn-liste').textContent = p.navn;
     $('res-navn-liste').style.color = p.farge;
-    tegnListe($('res-topp5'), GT.topN(data.resultater, r.tabellNokkel, 5, p.id), { navn: false, farge: p.farge, nyId: r.id, tom: '' });
+    tegnListe($('res-topp5'), GT.topN(data.resultater, r.liste, 5, p.id), { navn: false, farge: p.farge, nyId: r.id, tom: '' });
     setTimeout(function () { $('knapp-igjen').focus({ preventScroll: true }); }, 0);
   }
 
@@ -661,7 +691,7 @@
 
     var dataBoks = el('div', { class: 'innst-seksjon' }, [
       el('h3', { text: 'Highscore og sikkerhetskopi' }),
-      el('p', { class: 'liten-tekst', text: 'Highscore lagres bare på denne enheten. Ta gjerne en sikkerhetskopi innimellom.' }),
+      el('p', { class: 'liten-tekst', text: 'Highscore lagres bare på denne enheten. Ta gjerne en sikkerhetskopi innimellom. Hver kombinasjon av tabeller, «begge veier» og «Enter» har egne lister.' }),
       el('div', { class: 'innst-rad' }, [
         el('button', { type: 'button', class: 'knapp-kant', text: 'Eksporter', onclick: eksporter }),
         el('button', { type: 'button', class: 'knapp-kant', text: 'Importer', onclick: function () { filInput.click(); } }),

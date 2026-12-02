@@ -154,6 +154,23 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 .tabellknapp.alle { font-family: var(--sans); font-size: 18px; }
 .tabellknapp[aria-pressed="true"] { background: var(--aksent); border-color: var(--aksent); color: var(--mork); }
 
+.brytere { gap: 6px; }
+.bryter {
+  display: flex; align-items: center; gap: 16px; min-height: 52px; padding: 4px 0;
+  background: none; border: none; text-align: left; font-size: 18px; color: var(--tekst);
+}
+.bryter-spor {
+  flex: none; position: relative; width: 60px; height: 32px;
+  background: var(--felt); border: 2px solid var(--kant);
+}
+.bryter-knott {
+  position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; background: var(--dempet);
+  transition: left 0.12s;
+}
+.bryter[aria-checked="true"] .bryter-spor { background: var(--aksent); border-color: var(--aksent); }
+.bryter[aria-checked="true"] .bryter-knott { left: 32px; background: var(--mork); }
+.bryter-tekst .dempet { font-size: 16px; }
+
 .highscore { flex: 1 1 560px; min-width: 0; padding: clamp(20px, 2.5vw, 32px); display: flex; flex-direction: column; gap: 22px; }
 .hs-topp {
   display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap;
@@ -316,6 +333,16 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
         <div class="felt-topp"><span id="tabell-tittel" class="etikett-felt">Hvilke gangetabeller?</span><span id="antall-stykker" class="dempet"></span></div>
         <div id="tabellknapper" class="tabellknapper" role="group" aria-labelledby="tabell-tittel"></div>
       </div>
+      <div class="felt brytere">
+        <button id="bryter-begge" type="button" class="bryter" role="switch" aria-checked="false">
+          <span class="bryter-spor" aria-hidden="true"><span class="bryter-knott"></span></span>
+          <span class="bryter-tekst">Begge veier <span class="dempet">– både 5 × 6 og 6 × 5</span></span>
+        </button>
+        <button id="bryter-enter" type="button" class="bryter" role="switch" aria-checked="true">
+          <span class="bryter-spor" aria-hidden="true"><span class="bryter-knott"></span></span>
+          <span class="bryter-tekst">Trykk Enter for å svare <span id="enter-forklaring" class="dempet"></span></span>
+        </button>
+      </div>
       <p id="start-feil" class="feiltekst" aria-live="polite"></p>
       <button id="knapp-start" type="button" class="knapp-start">
         <svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>
@@ -455,8 +482,46 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
     return 'Tabellene ' + t.slice(0, -1).join(', ') + ' og ' + t[t.length - 1];
   }
 
-  function problemCount(sel) {
-    return normalizeTables(sel).length * 11;
+  /* ---------- Spillmodus ---------- */
+  /* beggeVeier: 5×6 og 6×5 er to stykker. medEnter: svaret sendes med Enter/OK (ellers automatisk). */
+
+  function normalizeOptions(opts) {
+    opts = opts || {};
+    return { beggeVeier: opts.beggeVeier === true, medEnter: opts.medEnter !== false };
+  }
+
+  function modeKey(opts) {
+    var o = normalizeOptions(opts);
+    return 'b' + (o.beggeVeier ? 1 : 0) + 'e' + (o.medEnter ? 1 : 0);
+  }
+
+  function optionsFromMode(mode) {
+    var m = /^b([01])e([01])$/.exec(mode || '');
+    return m ? { beggeVeier: m[1] === '1', medEnter: m[2] === '1' } : null;
+  }
+
+  /* Én highscore-liste per kombinasjon av tabeller og modus, f.eks. "6,7,8#b0e1". */
+  function listKey(sel, opts) {
+    return tableKey(sel) + '#' + modeKey(opts);
+  }
+
+  function parseListKey(key) {
+    var m = /^([\d,]*)#(b[01]e[01])$/.exec(key || '');
+    if (!m) return null;
+    var t = normalizeTables(m[1].split(',').filter(function (x) { return x !== ''; }));
+    if (!t.length) return null;
+    return { tabeller: t, opts: optionsFromMode(m[2]) };
+  }
+
+  function modeLabel(opts) {
+    var o = normalizeOptions(opts);
+    return (o.beggeVeier ? 'Begge veier' : 'Én vei') + ' · ' + (o.medEnter ? 'med Enter' : 'uten Enter');
+  }
+
+  /* k tabeller: én vei = 11k − k(k−1)/2 stykker, begge veier = 22k − k² */
+  function problemCount(sel, opts) {
+    var k = normalizeTables(sel).length;
+    return normalizeOptions(opts).beggeVeier ? 22 * k - k * k : 11 * k - (k * (k - 1)) / 2;
   }
 
   function shuffle(arr, rng) {
@@ -470,14 +535,27 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
     return arr;
   }
 
-  /* Tabell t gir t×0 … t×10. Faktorene vises i tilfeldig rekkefølge. */
-  function generateProblems(sel, rng) {
+  /* Alle stykker der minst én faktor er en valgt tabell (0–10).
+     Én vei: 5×6 og 6×5 er samme stykke, vist i tilfeldig rekkefølge.
+     Begge veier: 5×6 og 6×5 er to stykker. */
+  function generateProblems(sel, opts, rng) {
+    if (typeof opts === 'function') { rng = opts; opts = null; }
     var r = rng || Math.random;
+    var o = normalizeOptions(opts);
+    var tables = normalizeTables(sel);
+    var seen = {};
     var list = [];
-    normalizeTables(sel).forEach(function (t) {
+    function add(a, b) {
+      var key = o.beggeVeier ? a + 'x' + b : Math.min(a, b) + 'x' + Math.max(a, b);
+      if (seen[key]) return;
+      seen[key] = true;
+      if (!o.beggeVeier && r() < 0.5) { var tmp = a; a = b; b = tmp; }
+      list.push({ a: a, b: b, svar: a * b });
+    }
+    tables.forEach(function (t) {
       for (var n = 0; n <= 10; n++) {
-        var swap = r() < 0.5;
-        list.push({ a: swap ? n : t, b: swap ? t : n, svar: t * n, tabell: t });
+        add(t, n);
+        if (o.beggeVeier) add(n, t);
       }
     });
     return shuffle(list, r);
@@ -487,6 +565,15 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
     var s = String(input == null ? '' : input).trim();
     if (!/^\d{1,4}$/.test(s)) return false;
     return Number(s) === problem.a * problem.b;
+  }
+
+  /* Uten Enter: svaret vurderes når det har like mange siffer som fasiten.
+     Gir 'vent', 'riktig' eller 'feil'. */
+  function autoCheck(problem, input) {
+    var s = String(input == null ? '' : input);
+    var len = String(problem.a * problem.b).length;
+    if (s.length < len) return 'vent';
+    return checkAnswer(problem, s) ? 'riktig' : 'feil';
   }
 
   /* ---------- Tid ---------- */
@@ -527,7 +614,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 
   function listFor(results, key, spillerId) {
     return (results || []).filter(function (r) {
-      return r.tabellNokkel === key && (spillerId == null || r.spillerId === spillerId);
+      return r.liste === key && (spillerId == null || r.spillerId === spillerId);
     }).slice().sort(compareResults);
   }
 
@@ -546,7 +633,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 
   /* Hvor mye tregere enn plass n (ms), når resultatet ikke kom inn og listen er full. Ellers null. */
   function behindPlace(results, result, n, spillerId) {
-    var others = listFor(results, result.tabellNokkel, spillerId).filter(function (r) { return r.id !== result.id; });
+    var others = listFor(results, result.liste, spillerId).filter(function (r) { return r.id !== result.id; });
     if (others.length < n) return null;
     var nth = others[n - 1];
     if (compareResults(result, nth) < 0) return null;
@@ -556,7 +643,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
   /* ---------- Data og lagring ---------- */
 
   function emptyData() {
-    return { v: SCHEMA_VERSION, spillere: [], resultater: [], sist: { spillerId: null, tabeller: ALL_TABLES.slice() } };
+    return { v: SCHEMA_VERSION, spillere: [], resultater: [], sist: { spillerId: null, tabeller: ALL_TABLES.slice(), beggeVeier: false, medEnter: true } };
   }
 
   function makeId(prefix) {
@@ -588,9 +675,12 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
       if (typeof r.tidMs !== 'number' || !isFinite(r.tidMs) || r.tidMs < 0) return;
       var key = tableKey(tablesFromKey(r.tabellNokkel));
       if (!key) return;
+      // Resultater fra før spillmodusene fantes, får en egen liste som ikke vises ("#v0").
+      var parsed = parseListKey(r.liste);
+      var liste = parsed ? listKey(parsed.tabeller, parsed.opts) : key + '#v0';
       rids[r.id] = true;
       d.resultater.push({
-        id: r.id, spillerId: r.spillerId, tabellNokkel: key,
+        id: r.id, spillerId: r.spillerId, tabellNokkel: key, liste: liste,
         tidMs: Math.round(r.tidMs), feil: Math.max(0, Math.floor(Number(r.feil) || 0)),
         dato: typeof r.dato === 'string' ? r.dato : new Date(0).toISOString()
       });
@@ -598,6 +688,9 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
     if (raw.sist && typeof raw.sist === 'object') {
       if (ids[raw.sist.spillerId]) d.sist.spillerId = raw.sist.spillerId;
       if (Array.isArray(raw.sist.tabeller)) d.sist.tabeller = normalizeTables(raw.sist.tabeller);
+      var o = normalizeOptions(raw.sist);
+      d.sist.beggeVeier = o.beggeVeier;
+      d.sist.medEnter = o.medEnter;
     }
     return d;
   }
@@ -681,9 +774,9 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
     if (data.sist.spillerId === id) data.sist.spillerId = null;
   }
 
-  function addResult(data, spillerId, sel, tidMs, feil, now) {
+  function addResult(data, spillerId, sel, opts, tidMs, feil, now) {
     var r = {
-      id: makeId('r'), spillerId: spillerId, tabellNokkel: tableKey(sel),
+      id: makeId('r'), spillerId: spillerId, tabellNokkel: tableKey(sel), liste: listKey(sel, opts),
       tidMs: Math.round(tidMs), feil: feil, dato: (now || new Date()).toISOString()
     };
     data.resultater.push(r);
@@ -709,7 +802,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
     var added = 0;
     incoming.resultater.forEach(function (r) {
       if (have[r.id]) return;
-      out.resultater.push({ id: r.id, spillerId: idMap[r.spillerId], tabellNokkel: r.tabellNokkel, tidMs: r.tidMs, feil: r.feil, dato: r.dato });
+      out.resultater.push({ id: r.id, spillerId: idMap[r.spillerId], tabellNokkel: r.tabellNokkel, liste: r.liste, tidMs: r.tidMs, feil: r.feil, dato: r.dato });
       have[r.id] = true;
       added++;
     });
@@ -720,7 +813,8 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
     ALL_TABLES: ALL_TABLES, STORAGE_KEY: STORAGE_KEY, PALETTE: PALETTE,
     normalizeTables: normalizeTables, tableKey: tableKey, tablesFromKey: tablesFromKey,
     tableLabel: tableLabel, problemCount: problemCount, generateProblems: generateProblems,
-    checkAnswer: checkAnswer, formatTime: formatTime, formatClock: formatClock, formatSeconds: formatSeconds,
+    checkAnswer: checkAnswer, autoCheck: autoCheck,
+    normalizeOptions: normalizeOptions, modeKey: modeKey, listKey: listKey, parseListKey: parseListKey, modeLabel: modeLabel, formatTime: formatTime, formatClock: formatClock, formatSeconds: formatSeconds,
     compareResults: compareResults, topN: topN, placementOf: placementOf, behindPlace: behindPlace,
     emptyData: emptyData, normalizeData: normalizeData, createStore: createStore,
     findPlayerByName: findPlayerByName, getPlayer: getPlayer, addPlayer: addPlayer,
@@ -754,6 +848,8 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
     skjerm: null,
     valgtSpillerId: data.sist.spillerId,
     tabeller: data.sist.tabeller.slice(),
+    beggeVeier: data.sist.beggeVeier,
+    medEnter: data.sist.medEnter,
     spill: null,
     resultatVistTid: 0,
     dialogAapen: false,
@@ -987,12 +1083,16 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
         }
       }, [String(t)]));
     });
-    var antall = GT.problemCount(state.tabeller);
+    $('bryter-begge').setAttribute('aria-checked', state.beggeVeier ? 'true' : 'false');
+    $('bryter-enter').setAttribute('aria-checked', state.medEnter ? 'true' : 'false');
+    $('enter-forklaring').textContent = state.medEnter ? '' : '– svaret sendes når det har nok siffer';
+
+    var antall = GT.problemCount(state.tabeller, valg());
     $('antall-stykker').textContent = antall + ' stykker';
     $('knapp-start').disabled = antall === 0;
 
-    $('hs-tabeller').textContent = GT.tableLabel(state.tabeller);
-    var key = GT.tableKey(state.tabeller);
+    $('hs-tabeller').textContent = GT.tableLabel(state.tabeller) + ' · ' + GT.modeLabel(valg());
+    var key = antall ? GT.listKey(state.tabeller, valg()) : '';
     var tomTekst = antall === 0 ? 'Velg minst én tabell.' : 'Ingen tider ennå – bli den første!';
     tegnListe($('hs-topp10'), key ? GT.topN(data.resultater, key, 10) : [], { navn: true, tom: tomTekst });
     $('hs-navn').textContent = p ? p.navn : '';
@@ -1004,9 +1104,16 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
   }
 
   function lagreSist() {
-    data.sist = { spillerId: state.valgtSpillerId, tabeller: state.tabeller.slice() };
+    data.sist = { spillerId: state.valgtSpillerId, tabeller: state.tabeller.slice(), beggeVeier: state.beggeVeier, medEnter: state.medEnter };
     lagre();
   }
+
+  function valg() {
+    return { beggeVeier: state.beggeVeier, medEnter: state.medEnter };
+  }
+
+  $('bryter-begge').addEventListener('click', function () { state.beggeVeier = !state.beggeVeier; tegnStart(); lagreSist(); });
+  $('bryter-enter').addEventListener('click', function () { state.medEnter = !state.medEnter; tegnStart(); lagreSist(); });
 
   function tegnListe(ol, rader, opts) {
     tom(ol);
@@ -1088,11 +1195,13 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
   function startSpill() {
     var p = GT.getPlayer(data, state.valgtSpillerId);
     if (!p) { visStart(); return; }
-    var stykker = GT.generateProblems(state.tabeller);
+    var opts = valg();
+    var stykker = GT.generateProblems(state.tabeller, opts);
     if (DEBUG) stykker = stykker.slice(0, DEBUG_STYKKER);
     state.spill = {
       spillerId: p.id,
       tabeller: state.tabeller.slice(),
+      opts: opts,
       stykker: stykker,
       indeks: 0,
       svar: '',
@@ -1103,6 +1212,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
     };
     settSpillerFarge(p.farge);
     brukTastatur(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    document.querySelector('#talltastatur .tast-ok').style.visibility = opts.medEnter ? '' : 'hidden';
     visSkjerm('spill');
     try { history.pushState({ spill: true }, ''); } catch (e) { /* ignorer */ }
     var rot = document.documentElement;
@@ -1110,9 +1220,8 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
       rot.requestFullscreen().catch(function () { /* ignorer */ });
     }
     visStykke();
-    $('spill-melding').textContent = 'Skriv svaret og trykk Enter';
     $('spill-melding').className = 'spill-melding hint';
-    if (state.tastatur) $('spill-melding').textContent = 'Trykk på tallene og OK';
+    $('spill-melding').textContent = hintTekst();
     state.spill.start = performance.now();
     oppdaterKlokke();
   }
@@ -1137,6 +1246,12 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
     tegnSvar();
   }
 
+  function hintTekst() {
+    var medEnter = state.spill ? state.spill.opts.medEnter : state.medEnter;
+    if (state.tastatur) return medEnter ? 'Trykk på tallene og OK' : 'Trykk på tallene';
+    return medEnter ? 'Skriv svaret og trykk Enter' : 'Skriv svaret';
+  }
+
   function tegnSvar() {
     $('svar').textContent = state.spill.svar;
   }
@@ -1148,6 +1263,10 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
     s.svar += d;
     $('svar').classList.remove('feil');
     tegnSvar();
+    if (!s.opts.medEnter) {
+      var status = GT.autoCheck(s.stykker[s.indeks], s.svar);
+      if (status !== 'vent') vurder(status === 'riktig');
+    }
   }
 
   function slett() {
@@ -1159,10 +1278,14 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 
   function sendSvar() {
     var s = state.spill;
-    if (!s || s.ferdig || s.svar === '') return;
-    var st = s.stykker[s.indeks];
+    if (!s || s.ferdig || s.svar === '' || !s.opts.medEnter) return;
+    vurder(GT.checkAnswer(s.stykker[s.indeks], s.svar));
+  }
+
+  function vurder(riktig) {
+    var s = state.spill;
     var felt = $('svar');
-    if (GT.checkAnswer(st, s.svar)) {
+    if (riktig) {
       felt.classList.remove('feil');
       felt.classList.add('riktig');
       setTimeout(function () { felt.classList.remove('riktig'); }, 180);
@@ -1212,7 +1335,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
     s.ferdig = true;
     cancelAnimationFrame(s.raf);
     $('klokke').textContent = GT.formatClock(tidMs);
-    var r = GT.addResult(data, s.spillerId, s.tabeller, tidMs, s.feil);
+    var r = GT.addResult(data, s.spillerId, s.tabeller, s.opts, tidMs, s.feil);
     lagre();
     state.spill = null;
     visResultat(r, s.stykker.length);
@@ -1232,7 +1355,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
     if (!state.tastatur) {
       brukTastatur(true);
       $('spill-melding').className = 'spill-melding hint';
-      $('spill-melding').textContent = 'Trykk på tallene og OK';
+      $('spill-melding').textContent = hintTekst();
     }
   }, { passive: true });
 
@@ -1255,10 +1378,11 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
     $('res-navn').textContent = p.navn;
     $('res-tid').textContent = GT.formatTime(r.tidMs);
     $('res-info').textContent = antall + ' stykker · ' + (r.feil === 0 ? 'ingen feil' : r.feil + (r.feil === 1 ? ' feil' : ' feil') + ' underveis');
-    $('res-tabeller').textContent = GT.tableLabel(GT.tablesFromKey(r.tabellNokkel));
+    var liste = GT.parseListKey(r.liste);
+    $('res-tabeller').textContent = GT.tableLabel(liste.tabeller) + ' · ' + GT.modeLabel(liste.opts);
 
-    var p10 = GT.placementOf(data.resultater, r.id, r.tabellNokkel, 10);
-    var p5 = GT.placementOf(data.resultater, r.id, r.tabellNokkel, 5, p.id);
+    var p10 = GT.placementOf(data.resultater, r.id, r.liste, 10);
+    var p5 = GT.placementOf(data.resultater, r.id, r.liste, 5, p.id);
     var merker = $('res-merker');
     tom(merker);
     if (p10) {
@@ -1280,10 +1404,10 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
       merker.appendChild(el('div', { class: 'merke av', text: 'Ikke på din topp 5' + (b5 != null ? ' – ' + GT.formatSeconds(b5) + ' fra plass 5' : '') }));
     }
 
-    tegnListe($('res-topp10'), GT.topN(data.resultater, r.tabellNokkel, 10), { navn: true, nyId: r.id, tom: '' });
+    tegnListe($('res-topp10'), GT.topN(data.resultater, r.liste, 10), { navn: true, nyId: r.id, tom: '' });
     $('res-navn-liste').textContent = p.navn;
     $('res-navn-liste').style.color = p.farge;
-    tegnListe($('res-topp5'), GT.topN(data.resultater, r.tabellNokkel, 5, p.id), { navn: false, farge: p.farge, nyId: r.id, tom: '' });
+    tegnListe($('res-topp5'), GT.topN(data.resultater, r.liste, 5, p.id), { navn: false, farge: p.farge, nyId: r.id, tom: '' });
     setTimeout(function () { $('knapp-igjen').focus({ preventScroll: true }); }, 0);
   }
 
@@ -1398,7 +1522,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 
     var dataBoks = el('div', { class: 'innst-seksjon' }, [
       el('h3', { text: 'Highscore og sikkerhetskopi' }),
-      el('p', { class: 'liten-tekst', text: 'Highscore lagres bare på denne enheten. Ta gjerne en sikkerhetskopi innimellom.' }),
+      el('p', { class: 'liten-tekst', text: 'Highscore lagres bare på denne enheten. Ta gjerne en sikkerhetskopi innimellom. Hver kombinasjon av tabeller, «begge veier» og «Enter» har egne lister.' }),
       el('div', { class: 'innst-rad' }, [
         el('button', { type: 'button', class: 'knapp-kant', text: 'Eksporter', onclick: eksporter }),
         el('button', { type: 'button', class: 'knapp-kant', text: 'Importer', onclick: function () { filInput.click(); } }),
